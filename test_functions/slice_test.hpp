@@ -45,8 +45,8 @@ namespace mach{
 
         std::getline(std::cin, s);
 
-        std::cout<<" matrix2 row 2 the same as matrix1 column 1 //note that for this to work, the right side needs to be transposed "<<'\n';
-        matrix2(sl{2}) = matrix1(sl{}, sl{1}).transpose();
+        std::cout<<" matrix2 row 2 the same as matrix1 column 1 //note that for this to work, the right side needs to be transposed (get_transposed) "<<'\n';
+        matrix2(sl{2}) = matrix1(sl{}, sl{1}).get_transposed();
         std::cout<<matrix2;
 
         std::getline(std::cin, s);

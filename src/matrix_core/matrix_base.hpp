@@ -28,8 +28,9 @@ namespace mach
     template<typename, typename>
     class Rolling;
 
-    template<typename Tmx, typename T>
-    Matrix<T> transpose(const Matrix_base<Tmx, T>&);
+    namespace gpu{
+        class Gmx;
+    }
 
     template<typename Tmx, typename T>
     class Matrix_base
@@ -258,37 +259,69 @@ namespace mach
         //ASSIGN
         //
         template<typename R>
+        requires(std::is_arithmetic_v<R>)
         Tmx& operator=(const R &val){
-            broadcast(*this, val, Operation::equal);
+            broadcast(*this, val, operation::equal);
+            return static_cast<Tmx&>(*this);
+        }
+        template<typename Rmx, typename R>
+        Tmx& operator=(const Matrix_base<Rmx, R>& mxb){
+            broadcast(*this, mxb, operation::equal);
             return static_cast<Tmx&>(*this);
         }
         //
         //ARITHMETIC
         //
-        template<typename R>
-        Tmx& operator+=(const R &val){
-            broadcast(*this, val, Operation::add);
+        template<typename Rmx, typename R>
+        Tmx& operator+=(const Matrix_base<Rmx, R>& mxb){
+            broadcast(*this, mxb, operation::add);
             return static_cast<Tmx&>(*this);
         }
-        template<typename R>
-        Tmx& operator-=(const R &val){
-            broadcast(*this, val, Operation::substract);
+        template<typename Rmx, typename R>
+        Tmx& operator-=(const Matrix_base<Rmx, R>& mxb){
+            broadcast(*this, mxb, operation::substract);
             return static_cast<Tmx&>(*this);
         }
-        template<typename R>
-        Tmx& operator*=(const R &val){
-            broadcast(*this, val, Operation::multiply);
+        template<typename Rmx, typename R>
+        Tmx& operator*=(const Matrix_base<Rmx, R>& mxb){
+            broadcast(*this, mxb, operation::multiply);
             return static_cast<Tmx&>(*this);
         }
-        template<typename R>
-        Tmx& operator/=(const R &val){
-            broadcast(*this, val, Operation::divide);
+        template<typename Rmx, typename R>
+        Tmx& operator/=(const Matrix_base<Rmx, R>& mxb){
+            broadcast(*this, mxb, operation::divide);
             return static_cast<Tmx&>(*this);
         }
 
+        template<typename R>
+        requires(std::is_arithmetic_v<R>)
+        Tmx& operator+=(const R &val){
+            broadcast(*this, val, operation::add);
+            return static_cast<Tmx&>(*this);
+        }
+        template<typename R>
+        requires(std::is_arithmetic_v<R>)
+        Tmx& operator-=(const R &val){
+            broadcast(*this, val, operation::substract);
+            return static_cast<Tmx&>(*this);
+        }
+        template<typename R>
+        requires(std::is_arithmetic_v<R>)
+        Tmx& operator*=(const R &val){
+            broadcast(*this, val, operation::multiply);
+            return static_cast<Tmx&>(*this);
+        }
+        template<typename R>
+        requires(std::is_arithmetic_v<R>)
+        Tmx& operator/=(const R &val){
+            broadcast(*this, val, operation::divide);
+            return static_cast<Tmx&>(*this);
+        }
+
+
         /** @brief returns transposed
          */
-        Matrix<T> transpose()const;
+        Matrix<T> get_transposed()const;
 
         /** @brief sorts elements in given base derivant
          */
@@ -537,8 +570,10 @@ namespace mach
 
         //LINEAR
         template<typename R = T>
-        requires (std::is_same_v<R, float> || std::is_same_v<R, double>)
+        requires (std::is_same_v<Tmx, Matrix<T>> && (std::is_same_v<R, float> || std::is_same_v<R, double>))
         Matrix<T> matmul(const Matrix<T>&)const;
+
+        
 
         template<typename Rmx, typename R>
         Matrix<float> matmul(const Matrix_base<Rmx, R>&)const;
@@ -823,6 +858,8 @@ namespace mach
         template<typename Rmx, typename R>
         Matrix<T>& operator=(const Matrix_base<Rmx, R>&);
         Matrix<T>& operator=(Matrix<T>);
+        Matrix<T>& operator=(const mach::gpu::Gmx& gmx);
+
     };  
 
     template<typename T>

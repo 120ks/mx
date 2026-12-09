@@ -6,11 +6,34 @@ Allow for dynamic operating, viewing, slicing and masking and all of these mixed
 User friendly and fast to produce syntax for quick and idiomatic developing
 view safety with version tracking system
 
+FOR MATH operations, the best performance comes in this order: with example matmul 4128^2 @ 4128^2
+
+    1. using Gmx (eg. auto g_matrix = matrix.G()) and running matmul with that ~13ms 
+    
+    2. you have nvda gpu and nvcc toolkit etc, matmul ~60ms (if you have amd look into converting to hip (the src_gpu directory))
+        ->if using plain matrices
+
+    2. you have cpu that allows for avx2 operaitions, matmul ~250ms
+
+    3. you can utilize open mp, matmul ~900ms
+
+    4. full scalar fallback, matmul ~2.5s
+
+operations +, -, *, /, transpose and matmul have been also written in cuda for better performance (given that begin() does not return nullptr)
+also notewworthy is differences between get_transposed and transpose (which is only matrix operation):
 
 
 //
 //syntax
 //
+
+to give general idea the three mx classes (Matrix, Matrix_view, Mask_view) can be largely in multiple functions be treated interchangably,
+if you convert any of them to base.
+
+If you have a function that accepts Matrix_base, by using the member functions, it is quaranteed that every feature works like it was matrix, view or mask_view (refmx)
+only slight clarification on slicing, where they can return either view(Matrix and Matrix_view) or Mask_view (Mask_view).
+To use it only for slicing and say + *, .func() or passing to other function they work the same, however maskview does not (currently)(//TODO:)
+utilize lifetime table, so the ptr's in the maskview can used while dangling
 
 //create matrix
 

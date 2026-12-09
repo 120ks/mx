@@ -9,7 +9,7 @@ namespace mach
 
 
     template<typename Tmx, typename T, typename Rmx, typename R>
-    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const Condition condition, const Matrix_base<Rmx, R> &other){
+    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const condition condition, const Matrix_base<Rmx, R> &other){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
 
@@ -73,19 +73,19 @@ namespace mach
         
         switch(condition)
         {   
-        case(Condition::over):      over(); break;
-        case(Condition::over_or):   over_or(); break;
-        case(Condition::under):     under(); break;
-        case(Condition::under_or):  under_or(); break;
-        case(Condition::is) :       is(); break;
-        case(Condition::is_not):    is_not(); break;
+        case(condition::over):      over(); break;
+        case(condition::over_or):   over_or(); break;
+        case(condition::under):     under(); break;
+        case(condition::under_or):  under_or(); break;
+        case(condition::is) :       is(); break;
+        case(condition::is_not):    is_not(); break;
         }
         return p_arr;
     }
 
     template<typename Tmx, typename T, typename R>
     requires (std::is_arithmetic_v<R>)
-    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const Condition condition, const R &value){
+    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const condition condition, const R &value){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
         mach::array<T*> p_arr{};
@@ -155,13 +155,13 @@ namespace mach
         //TODO: change this to be in a single loop same for other
         switch(condition)
         {   
-        case(Condition::over):      over(); break;
-        case(Condition::over_or):   over_or(); break;
-        case(Condition::under):     under(); break;
-        case(Condition::under_or):  under_or(); break;
-        case(Condition::is) :       is(); break;
-        case(Condition::is_not):    is_not(); break;
-        case(Condition::is_true):   is_true(); break;
+        case(condition::over):      over(); break;
+        case(condition::over_or):   over_or(); break;
+        case(condition::under):     under(); break;
+        case(condition::under_or):  under_or(); break;
+        case(condition::is) :       is(); break;
+        case(condition::is_not):    is_not(); break;
+        case(condition::is_true):   is_true(); break;
         }
         return p_arr;
     }  
@@ -198,7 +198,7 @@ namespace mach
             auto mask = ((*flag.ptr) > val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::over, val)};
+        return {make_ptr_arr(*flag.ptr, condition::over, val)};
     }
 
     template<typename Tmx, typename T, typename R>
@@ -211,7 +211,7 @@ namespace mach
             auto mask = ((*flag.ptr) < val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::under, val)};
+        return {make_ptr_arr(*flag.ptr, condition::under, val)};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator>=(mask_flag<Tmx, T> &&flag, const R &val){
@@ -223,7 +223,7 @@ namespace mach
             auto mask = ((*flag.ptr) >= val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::over_or, val)};
+        return {make_ptr_arr(*flag.ptr, condition::over_or, val)};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator<=(mask_flag<Tmx, T> &&flag, const R &val){
@@ -235,7 +235,7 @@ namespace mach
             auto mask = ((*flag.ptr) <= val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::under_or, val)};
+        return {make_ptr_arr(*flag.ptr, condition::under_or, val)};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator==(mask_flag<Tmx, T> &&flag, const R &val){
@@ -247,7 +247,7 @@ namespace mach
             auto mask = ((*flag.ptr) == val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::is, val)};
+        return {make_ptr_arr(*flag.ptr, condition::is, val)};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator!=(mask_flag<Tmx, T> &&flag, const R &val){
@@ -259,7 +259,7 @@ namespace mach
             auto mask = ((*flag.ptr) != val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         } 
-        return {make_ptr_arr(*flag.ptr, Condition::is_not, val)};
+        return {make_ptr_arr(*flag.ptr, condition::is_not, val)};
     }
 
     //CONST
@@ -273,7 +273,7 @@ namespace mach
             auto mask = ((*flag.ptr) > val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::over, val)};
+        return {make_ptr_arr(*flag.ptr, condition::over, val)};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator<(const mask_flag<Tmx, T> &flag, const R &val){   
@@ -285,7 +285,7 @@ namespace mach
             auto mask = ((*flag.ptr) < val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::over, val)};
+        return {make_ptr_arr(*flag.ptr, condition::over, val)};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator>=(const mask_flag<Tmx, T> &flag, const R &val){   
@@ -297,7 +297,7 @@ namespace mach
             auto mask = ((*flag.ptr) >= val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::over, val)};
+        return {make_ptr_arr(*flag.ptr, condition::over, val)};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator<=(const mask_flag<Tmx, T> &flag, const R &val) {   
@@ -309,7 +309,7 @@ namespace mach
             auto mask = ((*flag.ptr) <= val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::under_or, val)};
+        return {make_ptr_arr(*flag.ptr, condition::under_or, val)};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator==(const mask_flag<Tmx, T> &flag, const R &val){   
@@ -321,7 +321,7 @@ namespace mach
             auto mask = ((*flag.ptr) == val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, Condition::is, val)};
+        return {make_ptr_arr(*flag.ptr, condition::is, val)};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator!=(const mask_flag<Tmx, T> &flag, const R &val){   
@@ -333,7 +333,7 @@ namespace mach
             auto mask = ((*flag.ptr) != val).col_mask(flag.logical_and);
             return flag.ptr->operator[](mask);
         } 
-        return {make_ptr_arr(*flag.ptr, Condition::is_not, val)};
+        return {make_ptr_arr(*flag.ptr, condition::is_not, val)};
     }
 }
 //
@@ -361,6 +361,16 @@ namespace mach
         ptr->rows = other.rows;
         ptr->cols = other.cols;
         
+        lifetime_table::new_generation(ptr->matrix_id);
+        return *ptr;
+    }
+
+    template<typename T>
+    Matrix<T>& assign_flag<T>::operator=(const mach::gpu::Gmx& gmx)
+    {
+        ptr->rows = gmx.get_rows();
+        ptr->cols = gmx.get_cols();
+        *ptr = gmx;
         lifetime_table::new_generation(ptr->matrix_id);
         return *ptr;
     }

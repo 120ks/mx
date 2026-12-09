@@ -15,7 +15,7 @@ namespace mach
     Matrix<T> softmax(const Matrix_base<Tmx, T> &mxb1)
     {   
         
-        Matrix<T> probabilities{broadcast(mxb1, E, Operation::equal)};
+        Matrix<T> probabilities{broadcast(mxb1, E, operation::equal)};
         probabilities /= sum(probabilities);
         
         return probabilities;
@@ -24,7 +24,7 @@ namespace mach
     template<typename Tmx, typename T>
     Matrix<T> softmax(const Matrix_base<Tmx, T> &mxb1, const axis ax)
     {   
-        Matrix<T> probabilities{broadcast(mxb1, E, Operation::equal)};
+        Matrix<T> probabilities{broadcast(mxb1, E, operation::equal)};
         probabilities /= sum(probabilities, ax);
 
         return probabilities;

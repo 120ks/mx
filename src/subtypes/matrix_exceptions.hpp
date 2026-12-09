@@ -86,25 +86,36 @@ namespace mach
         auto rows2 = mxb2.get_rows();
         auto cols2 = mxb2.get_cols();
 
-        if( (rows1 == 0) || (rows2 == 0) || (cols1 == 0) || (cols2 == 0)){
-            return false;
-        } 
+        return (rows1 % rows2 == 0) && (cols1 % cols2 == 0);
+    }
 
-        bool rows_divisible = false;
-        bool cols_divisible = false;
-        
-        if((rows1 % rows2 == 0) || (rows2 % rows1 == 0)){
-            rows_divisible = true;
-        }
-        if((cols1 % cols2 == 0) || (cols2 % cols1 == 0)){
-            cols_divisible = true;
-        }
-        return (rows_divisible && cols_divisible);
+    template<typename Tmx, typename T, typename Rmx, typename R>
+    bool larger_or_same(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2){
+        return (mxb1.get_rows()>=mxb2.get_rows()) && (mxb1.get_cols()>=mxb2.get_cols());
     }
     
     template<typename Tmx, typename T>
     bool row_or_col_is(const Matrix_base<Tmx, T> &mxb1, const long long target){
         return ((mxb1.get_rows() == target) || (mxb1.get_cols() == target));
+    }
+    
+    template<typename Tmx, typename T, typename Rmx, typename R>
+    bool broadcastable(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2){
+        auto rows1 = mxb1.get_rows();
+        auto cols1 = mxb1.get_cols();
+        auto rows2 = mxb2.get_rows();
+        auto cols2 = mxb2.get_cols();
+
+        if(!same_dims(mxb1, mxb2)){
+            if((rows2 == 1) && (cols2 == cols1)){
+                return true;
+            }
+            else if((rows2 == rows1)&&(cols2==1)){
+                return true;
+            }
+            return false;
+        }
+        return true;
     }
 
     template<typename Tmx, typename T>

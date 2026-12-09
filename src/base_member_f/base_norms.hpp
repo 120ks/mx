@@ -84,7 +84,7 @@ namespace mach
         auto group_members = cols / groups;
         auto start{0};
 
-        for(long long group ; group<groups ; group++){
+        for(long long group = 0 ; group<groups ; group++){
             auto end = start + group_members;
             this->cols_at(start, end).layer_norm(degree);
             start = end;

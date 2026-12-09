@@ -187,11 +187,11 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
 //      
         Matrix_view& operator=(const Matrix_view<T> &mxv)
         {
-            broadcast(*this, mxv, Operation::equal);
+            broadcast(*this, mxv, operation::equal);
             return *this;
         }
         Matrix_view& operator=(Matrix_view<T> &&mxv){
-            broadcast(*this, mxv, Operation::equal);
+            broadcast(*this, mxv, operation::equal);
             return *this;
         }
         using Matrix_base<Matrix_view<T>, T>::operator=;
@@ -228,4 +228,16 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
             return *this;
         }
     };//class end
+}
+
+namespace mach
+{
+    template <typename T>
+    struct is_matrix_view : std::false_type {};
+
+    template <typename U>
+    struct is_matrix_view<Matrix_view<U>> : std::true_type {};
+
+    template <typename T>
+    inline constexpr bool is_matrix_view_v = is_matrix_view<T>::value;
 }

@@ -61,5 +61,11 @@ namespace mach::benchmark
                 }
             }
         }
+
+        void print_and_reset(){
+            std::cerr<<this->get_elapsed()<<"_ms\n";
+            this->reset();
+        }
+
     };
 }

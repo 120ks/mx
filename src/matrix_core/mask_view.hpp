@@ -159,12 +159,12 @@ namespace mach
             //ASSIGNS
             //
             Mask_view<T>& operator=(const Mask_view<T> &mxv){
-                broadcast(*this, mxv, Operation::equal);
+                broadcast(*this, mxv, operation::equal);
                 return *this;
             }
 
             Mask_view<T>& operator=(Mask_view<T> &&mxv)noexcept{
-                broadcast(*this, mxv, Operation::equal);
+                broadcast(*this, mxv, operation::equal);
                 return *this;
             }
             using Matrix_base<Mask_view<T>, T>::operator=;
@@ -187,4 +187,16 @@ namespace mach
             }
     };
     
+}
+
+namespace mach
+{
+    template <typename T>
+    struct is_mask_view : std::false_type {};
+
+    template <typename U>
+    struct is_mask_view<Mask_view<U>> : std::true_type {};
+
+    template <typename T>
+    inline constexpr bool is_mask_view_v = is_mask_view<T>::value;
 }

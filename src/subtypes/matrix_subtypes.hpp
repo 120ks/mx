@@ -3,13 +3,14 @@
 #include <stdexcept>
 #include <utility>
 #include <iostream>
+#include <random>
 
 //
 //enums and statics
 //
 namespace mach
 {
-    enum class Operation
+    enum class operation
     {
         multiply,
         divide,
@@ -34,7 +35,7 @@ namespace mach
 
 namespace mach
 {
-    enum class Condition
+    enum class condition
     {   
         is_true,
         is_false,
@@ -46,6 +47,8 @@ namespace mach
         is_not
     };
 
+    //for blaze mx linking
+    static constexpr bool LINK = true;
 }
 namespace mach{
     
@@ -207,7 +210,7 @@ namespace mach
             void clear(){
                 T* temp_arr = new T[1];
                 if(!temp_arr){
-                    assert(temp_arr && "MAKE THROW");
+                    //TODO: assert(temp_arr && "MAKE THROW");
                 }
                 delete[] arr;
                 arr = temp_arr;

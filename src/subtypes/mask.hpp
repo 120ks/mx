@@ -8,7 +8,7 @@ namespace mach
 {
     template<typename Tmx, typename T, typename R>
     requires (std::is_arithmetic_v<R>)
-    Matrix<bool> make_mask(const Matrix_base<Tmx, T> &mxb1, const Condition condition, const R &threshold)
+    Matrix<bool> make_mask(const Matrix_base<Tmx, T> &mxb1, const condition condition, const R &threshold)
     {   
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
@@ -21,21 +21,21 @@ namespace mach
                 const auto &current_element = (mxb1(row, col));
                 switch(condition)
                 {   
-                case(Condition::is_true):   mask(row, col) = true; break;
-                case(Condition::is_false):  mask(row, col) = false; break;
-                case(Condition::over):      mask(row, col) = (current_element >  N_threshold); break;
-                case(Condition::over_or):   mask(row, col) = (current_element >= N_threshold); break;
-                case(Condition::under):     mask(row, col) = (current_element <  N_threshold); break;
-                case(Condition::under_or):  mask(row, col) = (current_element <= N_threshold); break;
-                case(Condition::is) :       mask(row, col) = (current_element == N_threshold); break;
-                case(Condition::is_not):    mask(row, col) = (current_element != N_threshold); break;
+                case(condition::is_true):   mask(row, col) = true; break;
+                case(condition::is_false):  mask(row, col) = false; break;
+                case(condition::over):      mask(row, col) = (current_element >  N_threshold); break;
+                case(condition::over_or):   mask(row, col) = (current_element >= N_threshold); break;
+                case(condition::under):     mask(row, col) = (current_element <  N_threshold); break;
+                case(condition::under_or):  mask(row, col) = (current_element <= N_threshold); break;
+                case(condition::is) :       mask(row, col) = (current_element == N_threshold); break;
+                case(condition::is_not):    mask(row, col) = (current_element != N_threshold); break;
                 }
             }
         }
         return mask;
     }
     template<typename Tmx, typename T, typename Rmx, typename R>
-    Matrix<bool> make_mask(const Matrix_base<Tmx, T> &mxb1, const Condition condition, const Matrix_base<Rmx, R> &mxb2)
+    Matrix<bool> make_mask(const Matrix_base<Tmx, T> &mxb1, const condition condition, const Matrix_base<Rmx, R> &mxb2)
     {   
 
         quick_throw::throw_if_dimension_mismatch(mxb1, mxb2, "in make_mask()");
@@ -54,14 +54,14 @@ namespace mach
 
                 switch(condition)
                 {   
-                case(Condition::is_true):   mask(r, c) = true; break;
-                case(Condition::is_false):  mask(r, c) = false; break;
-                case(Condition::over):      mask(r, c) = (mxb1_current > mxb2_current); break;
-                case(Condition::over_or):   mask(r, c) = (mxb1_current >= mxb2_current); break;
-                case(Condition::under):     mask(r, c) = (mxb1_current < mxb2_current); break;
-                case(Condition::under_or):  mask(r, c) = (mxb1_current <= mxb2_current); break;
-                case(Condition::is) :       mask(r, c) = (mxb1_current == mxb2_current); break;
-                case(Condition::is_not):    mask(r, c) = (mxb1_current != mxb2_current); break;
+                case(condition::is_true):   mask(r, c) = true; break;
+                case(condition::is_false):  mask(r, c) = false; break;
+                case(condition::over):      mask(r, c) = (mxb1_current > mxb2_current); break;
+                case(condition::over_or):   mask(r, c) = (mxb1_current >= mxb2_current); break;
+                case(condition::under):     mask(r, c) = (mxb1_current < mxb2_current); break;
+                case(condition::under_or):  mask(r, c) = (mxb1_current <= mxb2_current); break;
+                case(condition::is) :       mask(r, c) = (mxb1_current == mxb2_current); break;
+                case(condition::is_not):    mask(r, c) = (mxb1_current != mxb2_current); break;
                 }
             }
         }

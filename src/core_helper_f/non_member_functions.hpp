@@ -9,7 +9,7 @@
 #include <format>
 
 
-
+//TODO: Critical, make the new matrix be of the larger dims
 namespace mach
 {
     template<typename T> class Matrix;
@@ -93,37 +93,37 @@ namespace mach
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator>(const Matrix_base<Tmx, T> &mxb1, const R val)
     {   
-        return  mach::make_mask(mxb1, Condition::over, val);
+        return  mach::make_mask(mxb1, condition::over, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator<(const Matrix_base<Tmx, T> &mxb1, const R val)
     {  
-        return mach::make_mask(mxb1, Condition::under, val);
+        return mach::make_mask(mxb1, condition::under, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator>=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return mach::make_mask(mxb1, Condition::over_or, val);
+        return mach::make_mask(mxb1, condition::over_or, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator<=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return mach::make_mask(mxb1, Condition::under_or, val);
+        return mach::make_mask(mxb1, condition::under_or, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator==(const Matrix_base<Tmx, T> &mxb1, const R val)
     {   
-        return mach::make_mask(mxb1, Condition::is, val);
+        return mach::make_mask(mxb1, condition::is, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator!=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return mach::make_mask(mxb1, Condition::is_not, val);
+        return mach::make_mask(mxb1, condition::is_not, val);
     }
 
     Matrix<bool> operator&&(const Matrix<bool> &mask1, const Matrix<bool>&mask2)

@@ -47,7 +47,7 @@ namespace mach::micro::prec2
 
     //BROADCASTS
     __attribute__((target("avx2,fma")))
-    inline void broadcast_pd_1x16(double* __restrict MX1, const double* __restrict MX2, int block, const Operation op){
+    inline void broadcast_pd_1x16(double* __restrict MX1, const double* __restrict MX2, int block, const operation op){
         int b = 0;
 
         for(; b<=block-16; b+=16){
@@ -65,42 +65,42 @@ namespace mach::micro::prec2
             __m256d R01, R02;
             __m256d R03, R04;
 
-            if(op == Operation::multiply){
+            if(op == operation::multiply){
                 R01 = _mm256_mul_pd(MX1V01, MX2V01), R02 = _mm256_mul_pd(MX1V02, MX2V02);
                 R03 = _mm256_mul_pd(MX1V03, MX2V03), R04 = _mm256_mul_pd(MX1V04, MX2V04);
             }
-            else if(op == Operation::add){
+            else if(op == operation::add){
                 R01 = _mm256_mul_pd(MX1V01, MX2V01), R02 = _mm256_mul_pd(MX1V02, MX2V02);
                 R03 = _mm256_mul_pd(MX1V03, MX2V03), R04 = _mm256_mul_pd(MX1V04, MX2V04);
             }
-            else if(op == Operation::substract){
+            else if(op == operation::substract){
                 R01 = _mm256_mul_pd(MX1V01, MX2V01), R02 = _mm256_mul_pd(MX1V02, MX2V02);
                 R03 = _mm256_mul_pd(MX1V03, MX2V03), R04 = _mm256_mul_pd(MX1V04, MX2V04);
             }
-            else if(op == Operation::divide){
+            else if(op == operation::divide){
                 R01 = _mm256_mul_pd(MX1V01, MX2V01), R02 = _mm256_mul_pd(MX1V02, MX2V02);
                 R03 = _mm256_mul_pd(MX1V03, MX2V03), R04 = _mm256_mul_pd(MX1V04, MX2V04);
             }
-            //else Operation::divide, no change
+            //else operation::divide, no change
             _mm256_storeu_pd(&MX1[b], R01); _mm256_storeu_pd(&MX1[b + 4], R02);
             _mm256_storeu_pd(&MX1[b+8], R03); _mm256_storeu_pd(&MX1[b+12], R04);
         }
-        if(op == Operation::multiply){
+        if(op == operation::multiply){
             for(; b<block ; b++){
                 MX1[b] *= MX2[b];
             }
         }
-        else if(op == Operation::add){
+        else if(op == operation::add){
             for(; b<block ; b++){
                 MX1[b] += MX2[b];
             }
         }
-        else if(op == Operation::substract){
+        else if(op == operation::substract){
             for(; b<block ; b++){
                 MX1[b] -= MX2[b];
             }
         }
-        else if(op == Operation::divide){
+        else if(op == operation::divide){
             for(; b<block ; b++){
                 MX1[b] /= MX2[b];
             }
@@ -110,7 +110,7 @@ namespace mach::micro::prec2
     //BROADCAST SCALAR
 
     __attribute__((target("avx2,fma")))
-    inline void broadcast_pd_1x16_scalar(double* __restrict MX1, const __m256d SCALAR, int block, const double val, const Operation op){
+    inline void broadcast_pd_1x16_scalar(double* __restrict MX1, const __m256d SCALAR, int block, const double val, const operation op){
 
         int b = 0;
         for(; b<=block-16; b+=16){//MX1
@@ -122,19 +122,19 @@ namespace mach::micro::prec2
             __m256d R01, R02;
             __m256d R03, R04;
 
-            if(op == Operation::multiply){
+            if(op == operation::multiply){
                 R01 = _mm256_mul_pd(MX1V01, SCALAR), R02 = _mm256_mul_pd(MX1V02, SCALAR);
                 R03 = _mm256_mul_pd(MX1V03, SCALAR), R04 = _mm256_mul_pd(MX1V04, SCALAR);
             }
-            else if(op == Operation::add){
+            else if(op == operation::add){
                 R01 = _mm256_add_pd(MX1V01, SCALAR), R02 = _mm256_add_pd(MX1V02, SCALAR);
                 R03 = _mm256_add_pd(MX1V03, SCALAR), R04 = _mm256_add_pd(MX1V04, SCALAR);
             }
-            else if(op == Operation::substract){
+            else if(op == operation::substract){
                 R01 = _mm256_sub_pd(MX1V01, SCALAR), R02 = _mm256_sub_pd(MX1V02, SCALAR);
                 R03 = _mm256_sub_pd(MX1V03, SCALAR), R04 = _mm256_sub_pd(MX1V04, SCALAR);
             }
-            else if(op == Operation::divide){
+            else if(op == operation::divide){
                 R01 = _mm256_div_pd(MX1V01, SCALAR), R02 = _mm256_div_pd(MX1V02, SCALAR);
                 R03 = _mm256_div_pd(MX1V03, SCALAR), R04 = _mm256_div_pd(MX1V04, SCALAR);
             }
@@ -142,22 +142,22 @@ namespace mach::micro::prec2
             _mm256_storeu_pd(&MX1[b], R01); _mm256_storeu_pd(&MX1[b + 4], R02);
             _mm256_storeu_pd(&MX1[b+8], R03); _mm256_storeu_pd(&MX1[b+12], R04);
         }
-        if(op == Operation::multiply){
+        if(op == operation::multiply){
             for(; b<block ; b++){
                 MX1[b] *= val;
             }
         }
-        else if(op == Operation::add){
+        else if(op == operation::add){
             for(; b<block ; b++){
                 MX1[b] += val;
             }
         }
-        else if(op == Operation::substract){
+        else if(op == operation::substract){
             for(; b<block ; b++){
                 MX1[b] -= val;
             }
         }
-        else if(op == Operation::divide){
+        else if(op == operation::divide){
             for(; b<block ; b++){
                 MX1[b] /= val;
             }

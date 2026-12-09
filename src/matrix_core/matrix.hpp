@@ -8,10 +8,12 @@
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <cuda_fp16.h>
 
 #include "lifetime_table.hpp"
 #include "broadcast.hpp"
 #include "matrix_base.hpp"
+
 
 
 
@@ -25,9 +27,13 @@ namespace mach
 
     template<typename, typename>
     class mask_flag;
+
+
 template<typename T>
 class Matrix : public Matrix_base<Matrix<T>, T>
 {   
+
+    
     template<typename, typename>
     friend class Matrix_base;
 
@@ -55,6 +61,23 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         {
             return matrix;
         }
+
+        #ifdef USE_CUDA
+        Matrix<T>& operator=(const mach::gpu::Gmx& bmx);
+
+        mach::gpu::Gmx G()const{
+            return {*this};
+        }
+        
+        Matrix(const mach::gpu::Gmx& bmx)
+        : rows{bmx.get_rows()}
+        , cols{bmx.get_cols()}
+        {
+            matrix.resize(rows*cols);
+            *this = bmx;
+            //TODO: check if emtpty bmx
+        }  
+        #endif
 //
 //CONSTRUCTORS
 //  
@@ -72,6 +95,8 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         {
             quick_throw::throw_if_no_data(other);
         }  
+
+        
 
         Matrix(Matrix<T> &&other)
         : matrix{std::move(other.matrix)}
@@ -91,7 +116,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         {   
             quick_throw::throw_if_no_data(mxb1);
             matrix.resize(rows*cols);
-            broadcast(*this, mxb1, Operation::equal);
+            broadcast(*this, mxb1, operation::equal);
         }
 
         Matrix(const std::string &path)
@@ -273,15 +298,36 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         }
 
         Matrix<T>& add_rows(long long count = 1, bool at_end = true, T init_val = T{}){ //TEST: 
-            this->A = (at_end)? concat_rows(*this, Matrix<T>{count, cols, init_val}) : 
+            this->A() = (at_end)? concat_rows(*this, Matrix<T>{count, cols, init_val}) : 
                                 concat_rows(Matrix<T>{count, cols, init_val}, *this);
             return *this;
         }
 
         Matrix<T>& add_cols(long long count = 1, bool at_right = true, T init_val = T{}){ //TEST: 
-            this->A = (at_right)? concat_cols(*this, Matrix<T>{rows, count, init_val}) : 
+            this->A() = (at_right)? concat_cols(*this, Matrix<T>{rows, count, init_val}) : 
                                 concat_cols(Matrix<T>{rows, count, init_val}, *this);
             return *this;
+        }
+
+        Matrix<T>& transpose(){
+            #ifdef USE_CUDA
+                this->A() = this->G().transpose();
+                return *this;
+            #else
+                auto* begin = this->begin();
+                auto rows = this->get_rows();
+                auto cols = this->get_cols(); 
+                Matrix<T> mx_tp{cols, rows, 0};
+                auto* begin_T = mx_tp.begin(); 
+                #pragma omp parallel for collapse(2) schedule(static)
+                for(long long row = 0 ; row<rows ; row++){
+                    for(long long col = 0 ; col<cols ; col++){
+                        begin_T[col*rows+row]= begin[row*cols+col];
+                    }
+                }
+                this->A() = mx_tp;
+                return *this;
+            #endif
         }
     };
 

@@ -5,18 +5,15 @@
 namespace mach
 {   
 
+
+
+
     template<typename Tmx, typename T>
-    Matrix<T> Matrix_base<Tmx, T>::transpose()const{
+    Matrix<T> Matrix_base<Tmx, T>::get_transposed()const{
         auto rows = this->get_rows();
         auto cols = this->get_cols();
-        Matrix<T> mx_tp{cols, rows};
-        auto& mx = *this;
-        for(long long row{} ; row<rows ; row++){
-            for(long long col{} ; col<cols ; col++){
-                mx_tp(col, row) = mx(row, col);
-            }
-        }
-        return mx_tp;
+        Matrix<T> mx_tp = *this;
+        return mx_tp.transpose();
     }
 
     template<typename Tmx, typename T>
