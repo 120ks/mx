@@ -1,7 +1,5 @@
 #pragma once
 
-
-#include "matrix_exceptions.hpp"
 #include <cmath>
 #include <type_traits>
 #include <algorithm>
@@ -9,34 +7,27 @@
 #include <cstring>
 #include "micros_ps.hpp"
 #include "micros_pd.hpp"
-#include "mach_gpu.hpp"
+#include "helper.hpp"
 
 namespace mach
 {   
+
+    /**
+     * note to avoid "recursion and stack issues with Gmx, broadcast functions should not use G() flags"
+     */
     template<typename Tmx, typename T, typename Rmx, typename R>
     void broadcast(Matrix_base<Tmx, T>& mxb1, const Matrix_base<Rmx, R>& mxb2, const operation op)
-    {
+    {   
+        throw_if::not_broadcastable(mxb1, mxb2, "broadcast");
         auto rows1{mxb1.get_rows()}, rows2{mxb2.get_rows()};
         auto cols1{mxb1.get_cols()}, cols2{mxb2.get_cols()};
-        if(!broadcastable(mxb1,mxb2)){
-            throw mach::dimension_mismatch(mxb1,mxb2,"broadcast");
-        }
+
         if(same_dims(mxb1, mxb2) && mxb1.begin() && mxb2.begin()){
-            if(op == operation::equal){
-                if constexpr(std::is_same_v<R, T> && std::is_trivially_copyable_v<T>){
-                    std::memcpy(mxb1.begin(), mxb2.begin(), sizeof(T)*rows2*cols2);
-                    return;
-                }
-            }
             direct_broadcast(mxb1.begin(), mxb1.end(), mxb2.begin(), op);
             return;
         }
-        //if nothing else, use tile
-        if(divisible(mxb1, mxb2))
-        {
-            tile_broadcast(mxb1, mxb2, op);
-            return;
-        }
+        tile_broadcast(mxb1, mxb2, op);
+        return;
     }
     template<typename Tmx, typename T, typename R>
     requires (std::is_arithmetic_v<R>)
@@ -45,10 +36,6 @@ namespace mach
         auto rows1{mxb1.get_rows()};
         auto cols1{mxb1.get_cols()};
         if(mxb1.begin()){
-            if(op == operation::equal){
-                std::fill(mxb1.begin(), mxb1.end(), static_cast<T>(value));
-                return;
-            }
             direct_broadcast(mxb1.begin(), mxb1.end(), value, op);
             return;
         }
@@ -90,8 +77,11 @@ namespace mach
         case(operation::add): std::transform(begin1, end1, begin2, begin1, std::plus<>{}); return;
         case(operation::substract): std::transform(begin1, end1, begin2, begin1, std::minus<>{}); return;
         case(operation::multiply): std::transform(begin1, end1, begin2, begin1, std::multiplies<>{}); return;
-        case(operation::divide): std::transform(begin1, end1, begin2, begin1, std::divides<>{}); return;
-        case(operation::equal): std::copy(begin2, begin2 + length, begin1); return; //handled with memcpy if called with broadcast and T = R
+        case(operation::divide):
+            std::transform(begin1, end1, begin2, begin1, [](const T& a, const T& b) {
+                return (b == 0) ? std::numeric_limits<T>::quiet_NaN() : (a / b);});
+
+        case(operation::equal): std::copy(begin2, begin2 + length, begin1); return;
         }
     }
 
@@ -99,6 +89,10 @@ namespace mach
     requires (!std::is_pointer_v<R>)
     inline void direct_broadcast(T* __restrict begin1, T* __restrict end1, const R val, const operation op){
         const T value = static_cast<T>(val);
+        if(val == 0 && op == operation::divide){
+            throw std::runtime_error("division by 0 on full mx / 0");
+        }
+        
         switch(op){
         case(operation::add): std::transform(begin1, end1, begin1, [val](T x){return x + val;}); return;
         case(operation::substract): std::transform(begin1, end1, begin1, [val](T x){return x - val;}); return;

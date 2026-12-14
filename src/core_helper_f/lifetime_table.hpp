@@ -2,12 +2,15 @@
 #include "matrix_exceptions.hpp"
 #include <iostream>
 #include <map>
+#include <mutex>
 namespace mach
 {   
     class lifetime_table
     {   
         template<typename>
         friend class Matrix;
+
+        friend class Gmx;
 
         template<typename>
         friend class assign_flag;
@@ -28,7 +31,7 @@ namespace mach
             matrix_ids.erase(id);
         }
 
-        inline static long long get_id(const long long gen = 1){   
+        inline static long long get_new_id(const long long gen = 1){  //one time per mx called  
             std::lock_guard<std::mutex> lock(mxt);
             auto new_id = id++;
             matrix_ids[new_id] = gen;

@@ -8,17 +8,17 @@
 #include <fstream>
 #include <sstream>
 #include <string>
-#include <cuda_fp16.h>
 
 #include "lifetime_table.hpp"
 #include "broadcast.hpp"
-#include "matrix_base.hpp"
+#include "flag_skeletons.hpp"
 
 
 
 
 namespace mach
 {   
+
     template <typename T>
     class Matrix_view;
 
@@ -32,8 +32,6 @@ namespace mach
 template<typename T>
 class Matrix : public Matrix_base<Matrix<T>, T>
 {   
-
-    
     template<typename, typename>
     friend class Matrix_base;
 
@@ -41,12 +39,13 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         mach::array<T> matrix{};
         long long rows{};
         long long cols{};
-        const long long matrix_id{lifetime_table::get_id()};
-        std::mutex mxt;
+        const long long matrix_id{lifetime_table::get_new_id()};
 //
 //flags
 //
     public:
+        mutable std::mutex m_mxt;
+
         friend class assign_flag<T>;
         assign_flag<T> A(){return *this;}
 
@@ -63,19 +62,13 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         }
 
         #ifdef USE_CUDA
-        Matrix<T>& operator=(const mach::gpu::Gmx& bmx);
-
-        mach::gpu::Gmx G()const{
-            return {*this};
-        }
-        
-        Matrix(const mach::gpu::Gmx& bmx)
+        Matrix(const Gmx& bmx)
         : rows{bmx.get_rows()}
         , cols{bmx.get_cols()}
-        {
+        {   
+            throw_if::no_data(bmx);
             matrix.resize(rows*cols);
             *this = bmx;
-            //TODO: check if emtpty bmx
         }  
         #endif
 //
@@ -93,7 +86,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         , rows{other.rows}
         , cols{other.cols}
         {
-            quick_throw::throw_if_no_data(other);
+            throw_if::no_data(other, "Matrix");
         }  
 
         
@@ -103,7 +96,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         , rows{other.rows}
         , cols{other.cols}
         {   
-            quick_throw::throw_if_no_data(other);
+            throw_if::no_data(other, "Matrix");
             lifetime_table::no_data(other.matrix_id);
             other.rows = 0;
             other.cols = 0;
@@ -114,7 +107,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         : rows{mxb1.get_rows()}
         , cols{mxb1.get_cols()}
         {   
-            quick_throw::throw_if_no_data(mxb1);
+            throw_if::no_data(mxb1, "Matrix");
             matrix.resize(rows*cols);
             broadcast(*this, mxb1, operation::equal);
         }
@@ -212,7 +205,6 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         inline long long get_id()const{return matrix_id;}
 
         long long get_gen()const{return lifetime_table::get_gen(matrix_id);}
-        std::mutex& get_mutex() {return mxt;}
 
 //
 // ASSIGN OPERATORS
@@ -221,8 +213,8 @@ class Matrix : public Matrix_base<Matrix<T>, T>
 
         Matrix<T>& operator=(Matrix<T> mx)
         {   
-            quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_dimension_mismatch(*this, mx);
+            throw_if::no_data(*this, "Matrix<T>::operator=");
+            throw_if::not_same_dims(*this, mx, "Matrix<T>::operator=");
 
             std::swap(this->matrix, mx.matrix);
             this->rows = mx.rows;
@@ -287,8 +279,14 @@ class Matrix : public Matrix_base<Matrix<T>, T>
             return *this;
         }
 
+        /**
+         *  @brief allows vector style sizing with pre existign allocation, 
+         *      does not however re allocate, so cols * rows must be smaller or 
+         *      equal to full capacity
+         *  @attention does not throw, returns true if success. otherwise false
+         */
         bool change_dims(long long new_rows, long long new_cols){ //TEST: 
-            if(new_rows*new_cols != this->matrix.size()){
+            if(new_rows*new_cols > this->matrix.size() && (new_rows * new_cols > 0)){
                 return false;
             }
             this->rows = new_rows;
@@ -297,16 +295,24 @@ class Matrix : public Matrix_base<Matrix<T>, T>
             return true;
         }
 
-        Matrix<T>& add_rows(long long count = 1, bool at_end = true, T init_val = T{}){ //TEST: 
+        /**
+         * creates a new row(s) at given location (default bottom)
+         * @returns Matrix_view to the new rows
+         */
+        Matrix_view<T> add_rows(long long count = 1, bool at_end = true, T init_val = T{}){ //TEST: 
             this->A() = (at_end)? concat_rows(*this, Matrix<T>{count, cols, init_val}) : 
                                 concat_rows(Matrix<T>{count, cols, init_val}, *this);
-            return *this;
+            return (at_end)? this->rows_at(-count, 0) : this->rows_at(0, count);
         }
 
-        Matrix<T>& add_cols(long long count = 1, bool at_right = true, T init_val = T{}){ //TEST: 
+        /**
+         * creates a new col(s) at given location (default right)
+         * @returns Matrix_view to the new col(s)
+         */
+        Matrix_view<T> add_cols(long long count = 1, bool at_right = true, T init_val = T{}){ //TEST: 
             this->A() = (at_right)? concat_cols(*this, Matrix<T>{rows, count, init_val}) : 
                                 concat_cols(Matrix<T>{rows, count, init_val}, *this);
-            return *this;
+            return (at_right)? this->cols_at(-count, 0) : this->cols_at(0, count);
         }
 
         Matrix<T>& transpose(){
@@ -330,9 +336,6 @@ class Matrix : public Matrix_base<Matrix<T>, T>
             #endif
         }
     };
-
-
-
 }
 namespace mach
 {
@@ -345,3 +348,4 @@ namespace mach
     template <typename T>
     inline constexpr bool is_matrix_v = is_matrix<T>::value;
 }
+

@@ -8,6 +8,8 @@ namespace mach
     {   
         std::cout<<"speed testing"<<std::endl;
         std::cout<<"press enter to continue\n"<<std::endl;
+        std::cout<<"it is important to note that certain aspects of the program are faster depending on if you\n"
+                    "have enabled features such as avx and cuda (nvdia)\n";
 
         std::string s{};
 
@@ -20,16 +22,29 @@ namespace mach
         std::cout<<"one iter is matmul product"<<std::endl;
         std::cout<<'\n';
         mach::benchmark::Timer timer{};
-        mach::benchmark::Timer timer2{};
 
-        for(long long i{} ; i<iterations ; i++)
-        {   
-            matrix1.matmul(matrix2);
-            std::cerr<<"\x1b[1A\x1b[2K";
-            std::cerr<<timer2.get_elapsed()<<'\n';
-            timer2.reset();
-            timer.save_and_reset();
-        }
+        #ifdef USE_CUDA
+            auto gmx1 = matrix1.G();
+            auto gmx2 = matrix2.G();
+            timer.clear_results();
+            timer.reset();
+            for(long long i = 0 ; i<iterations ; i++)
+            {   
+                gmx1.matmul(gmx2);
+                std::cerr<<"\x1b[1A\x1b[2K";
+                std::cerr<<timer.get_elapsed()<<'\n';
+                timer.save_and_reset();
+            }
+        #else
+            for(long long i{} ; i<iterations ; i++)
+            {   
+                matrix1.matmul(matrix2);
+                std::cerr<<"\x1b[1A\x1b[2K";
+                std::cerr<<timer.get_elapsed()<<'\n';
+                timer.reset();
+                timer.save_and_reset();
+            }
+        #endif
 
         std::cout<<"avg per iteration -> "<< timer.result_avg()<<"_ms\n"<<std::endl<<std::endl;
         std::cout<<'\n';
@@ -43,54 +58,103 @@ namespace mach
         std::cerr<<'\n';
         
         matrix1 = 1;
-        auto mxb = matrix1;
-        
-        timer.clear_results();
-        timer.reset();
-        timer2.reset();
-        for(long long i{} ; i<iterations ; i++)
-        {   
-            mxb += 1;
-            mxb -= 1;
-            mxb *= 1;
-            mxb /= 1;
+    
 
-            mxb += matrix2;
-            mxb -= matrix2;
-            mxb *= matrix2;
-            mxb /= matrix2;
+        #ifdef USE_CUDA
+            auto gmx3 = gmx1;
+            timer.clear_results();
+            timer.reset();
+            for(long long i = 0 ; i<iterations ; i++)
+            {   
+                gmx1 += 1.0f;
+                gmx1 -= 1.0f;
+                gmx1 *= 1.0f;
+                gmx1 /= 1.0f;
 
-            mxb = matrix1 + 1;
-            mxb = matrix1 - 1;
-            mxb = matrix1 * 1;
-            mxb = matrix1 / 1;
+                gmx1 += gmx2;
+                gmx1 -= gmx2;
+                gmx1 *= gmx2;
+                gmx1 /= gmx2;
 
-            mxb = matrix1 + matrix2;
-            mxb = matrix1 - matrix2;
-            mxb = matrix1 * matrix2;
-            mxb = matrix1 / matrix2;
-            std::cerr<<"\x1b[1A\x1b[2K";
-            std::cerr<<timer2.get_elapsed()<<'\n';
-            timer2.reset();
-            timer.save_and_reset();
-        }
+                gmx1 = gmx2 + 1.0f;
+                gmx1 = gmx2 - 1.0f;
+                gmx1 = gmx2 * 1.0f;
+                gmx1 = gmx2 / 1.0f;
+
+                gmx1 = gmx2 + gmx3;
+                gmx1 = gmx2 - gmx3;
+                gmx1 = gmx2 * gmx3;
+                gmx1 = gmx2 / gmx3;
+                std::cerr<<"\x1b[1A\x1b[2K";
+                std::cerr<<timer.get_elapsed()<<'\n';
+                timer.save_and_reset();
+            }
+
+        #else
+            auto mxb = matrix1;
+            timer.clear_results();
+            timer.reset();
+            for(long long i{} ; i<iterations ; i++)
+            {   
+                mxb += 1;
+                mxb -= 1;
+                mxb *= 1;
+                mxb /= 1;
+
+                mxb += matrix2;
+                mxb -= matrix2;
+                mxb *= matrix2;
+                mxb /= matrix2;
+
+                mxb = matrix1 + 1;
+                mxb = matrix1 - 1;
+                mxb = matrix1 * 1;
+                mxb = matrix1 / 1;
+
+                mxb = matrix1 + matrix2;
+                mxb = matrix1 - matrix2;
+                mxb = matrix1 * matrix2;
+                mxb = matrix1 / matrix2;
+                std::cerr<<"\x1b[1A\x1b[2K";
+                std::cerr<<timer.get_elapsed()<<'\n';
+                timer.reset();
+                timer.save_and_reset();
+            }
+        #endif
+
+
+
         std::cout<<"avg per iteration -> "<< timer.result_avg()<<"_ms\n";
         std::cout<<"avg per operation -> "<< timer.result_avg()/16<<"_ms\n";
         std::cout<<"press enter to continue\n"<<std::endl;
         std::getline(std::cin, s);
+        
+        
+        std::cout<<"rolling(100) calculation on 100 cols (std)\n"<<'\n';
+        #ifdef USE_CUDA
+            auto gmf_slice = matrix1[sl{0, 100}].G();
+            timer.clear_results();
+            timer.reset();
+            for(long long i{} ; i<iterations ; i++)
+            {   
+                gmf_slice.rolling_std(100);
+                std::cerr<<"\x1b[1A\x1b[2K";
+                std::cerr<<timer.get_elapsed()<<'\n';
+                timer.save_and_reset();
+            }
+            std::cout<<"avg per iteration -> "<< timer.result_avg()<<"_ms\n";
 
-        timer.clear_results();
-        timer.reset();
-        timer2.reset();
-        std::cout<<"rolling(100) calculation on 1000 cols (std)\n"<<'\n';
-        for(long long i{} ; i<iterations ; i++)
-        {   
-            matrix1[sl{0, 100}].rolling_std(100);
-            std::cerr<<"\x1b[1A\x1b[2K";
-            std::cerr<<timer2.get_elapsed()<<'\n';
-            timer2.reset();
-            timer.save_and_reset();
-        }
-        std::cout<<"avg per iteration -> "<< timer.result_avg()<<"_ms\n";
+        #else
+            timer.clear_results();
+            timer.reset();
+            for(long long i{} ; i<iterations ; i++)
+            {   
+                matrix1[sl{0, 100}].rolling_std(100);
+                std::cerr<<"\x1b[1A\x1b[2K";
+                std::cerr<<timer.get_elapsed()<<'\n';
+                timer.save_and_reset();
+            }
+            std::cout<<"avg per iteration -> "<< timer.result_avg()<<"_ms\n";
+        #endif
     }
 } // namespace mach

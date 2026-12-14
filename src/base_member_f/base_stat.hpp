@@ -115,7 +115,7 @@ namespace mach
 
     template<typename Tmx, typename T>
     template <typename R>
-    Matrix<R> Matrix_base<Tmx, T>::row_var(R degree)const{ //TODO: change degrees to double
+    Matrix<R> Matrix_base<Tmx, T>::row_var(R degree)const{
         return {(*this - this->row_mean()).power(2).row_sum() 
                 / (this->get_cols()-degree)};
     }

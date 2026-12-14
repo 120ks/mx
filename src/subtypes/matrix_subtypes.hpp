@@ -1,5 +1,5 @@
 #pragma once
-#include<type_traits>
+#include <type_traits>
 #include <stdexcept>
 #include <utility>
 #include <iostream>
@@ -114,12 +114,7 @@ namespace mach
             , m_size{other.m_size}
             , arr{new T[other.m_allocated]}
             {
-                auto* begin1 = arr;
-                auto* end = arr+m_size;
-                auto* begin2 = other.arr;
-                while(begin1 != end){
-                    *(begin1++) = *(begin2++);
-                }
+                std::copy(other.begin(), other.end(), arr);
             }
             array(array<T>&& other)noexcept
             : m_allocated{other.m_allocated}
@@ -210,7 +205,7 @@ namespace mach
             void clear(){
                 T* temp_arr = new T[1];
                 if(!temp_arr){
-                    //TODO: assert(temp_arr && "MAKE THROW");
+                    throw std::runtime_error("failed to allocate memory for array");
                 }
                 delete[] arr;
                 arr = temp_arr;
@@ -220,13 +215,13 @@ namespace mach
 
             inline T& top(){
                 if(m_size<=0){
-                    throw(std::runtime_error("stack does not have elements"));
+                    throw(std::runtime_error("top() on empty stack"));
                 }
                 return arr[m_size-1];
             }
             inline const T& top()const {
                 if(m_size<=0){
-                    throw(std::runtime_error("stack does not have elements"));
+                    throw(std::runtime_error("top() on empty stack"));
                 }
                 return arr[m_size-1];
             }

@@ -5,9 +5,9 @@
 #include <cstdio>
 #include <mutex>
 #include "benchmark.hpp"
+#include "matrix_exceptions.hpp"
 
-
-namespace mach::gpu
+namespace mach
 {  
     inline void check_cublas(cublasStatus_t status, const char* msg) {
     if (status != CUBLAS_STATUS_SUCCESS) {
@@ -19,6 +19,8 @@ namespace mach::gpu
 }
 
     void cuda_matmul(const Gmx& mx1, const Gmx& mx2, Gmx& mx3){
+        throw_if::not_matmul(mx1, mx2, "cuda_matmul");
+        throw_if::empty(mx1, "cuda_matmul");
         const float* d_m1 = mx1.data();
         const float* d_m2 = mx2.data();
         float* d_m3 = mx3.data();
@@ -27,10 +29,6 @@ namespace mach::gpu
         int ks = mx1.get_cols();
         int rows2 = mx2.get_rows();
         int cols = mx2.get_cols();
-
-        if(ks != rows2){
-            throw std::invalid_argument("ks != rows2 cuda_matmul");
-        }
 
         cublasHandle_t handle = nullptr;
         cublasCreate(&handle);

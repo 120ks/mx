@@ -7,8 +7,8 @@
 
 
 
-namespace mach::gpu{
-    __global__ void Relu_kernel(float* __restrict__ mx, long long N, float multiplier = 0){
+namespace mach{
+    __global__ void relu_kernel(float* __restrict__ mx, long long N, float multiplier = 0){
 
         long long idx = blockIdx.x * blockDim.x + threadIdx.x;
 
@@ -18,14 +18,14 @@ namespace mach::gpu{
         }
     }   
 
-    void cuda_Relu(Gmx& gmx1, float multiplier){
+    void cuda_relu(Gmx& gmx1, float multiplier){
         auto rows = gmx1.get_rows();
         auto cols = gmx1.get_cols();
 
-        auto threads = 256LL;
+        auto threads = 256;
         auto blocks = (rows*cols + threads-1)/threads;
 
-        Relu_kernel<<<blocks, threads>>>(gmx1.data(), rows*cols, multiplier);
+        relu_kernel<<<blocks, threads>>>(gmx1.data(), rows*cols, multiplier);
     }
 }
 

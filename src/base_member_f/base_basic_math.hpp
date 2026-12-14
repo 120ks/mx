@@ -7,7 +7,12 @@ namespace mach
     //BASIC MATH OPERATIONS (NON ARITHMETIC)
     template<typename Tmx, typename T>
     Tmx& Matrix_base<Tmx, T>::abs(){
-        this->M() < 0 *= -1;
+        (this->M() < 0) *= -1;
+        return static_cast<Tmx&>(*this);
+    }
+    template<typename Tmx, typename T>
+    Tmx& Matrix_base<Tmx, T>::negative(){
+        (this->M() > 0) *=-1;
         return static_cast<Tmx&>(*this);
     }
 

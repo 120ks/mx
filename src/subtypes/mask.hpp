@@ -15,8 +15,9 @@ namespace mach
         Matrix<bool> mask{rows, cols, false};
         auto N_threshold = threshold;
 
-        for(long long row{} ; row<rows ; row++){
-            for(long long col{} ; col<cols ; col++)
+        #pragma omp parallel for collapse(2) schedule(static)
+        for(long long row = 0 ; row<rows ; row++){
+            for(long long col = 0 ; col<cols ; col++)
             {
                 const auto &current_element = (mxb1(row, col));
                 switch(condition)
@@ -38,16 +39,17 @@ namespace mach
     Matrix<bool> make_mask(const Matrix_base<Tmx, T> &mxb1, const condition condition, const Matrix_base<Rmx, R> &mxb2)
     {   
 
-        quick_throw::throw_if_dimension_mismatch(mxb1, mxb2, "in make_mask()");
-        quick_throw::throw_if_no_data(mxb1);
-        quick_throw::throw_if_no_data(mxb2);
+        throw_if::not_same_dims(mxb1, mxb2, "make_mask");
+        throw_if::no_data(mxb1, "make_mask");
+        throw_if::no_data(mxb2, "make_mask");
 
         long long r1{mxb1.get_rows()};
         long long c1{mxb1.get_cols()};
         Matrix<bool> mask{r1, c1, false};
 
-        for(long long r{} ; r<r1 ; r++){
-            for(long long c{} ; c<c1 ; c++){
+        #pragma omp parallel for collapse(2) schedule(static)
+        for(long long r = 0 ; r<r1 ; r++){
+            for(long long c = 0 ; c<c1 ; c++){
 
                 const auto& mxb1_current = mxb1(r, c);
                 const auto& mxb2_current = mxb2(r, c);

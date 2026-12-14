@@ -27,7 +27,7 @@ namespace mach
         auto rows = this->get_rows();
         auto rows_mxb2 = mxb2.get_rows();
         if(this->get_cols() != mxb2.get_cols()){
-            throw mach::dimension_mismatch("row_corr col mismatch");
+            throw std::runtime_error("cols must match on row_corr");
         }
         Matrix<U> cmx{rows, rows_mxb2};
         const auto& mx = *this;
@@ -44,7 +44,7 @@ namespace mach
         auto cols = this->get_cols();
         auto cols_mxb2 = mxb2.get_cols();
         if(this->get_rows() != mxb2.get_rows()){
-            throw mach::dimension_mismatch("col_corr row mismatch");
+            throw std::runtime_error("rows must match on col_corr");
         }
 
         Matrix<U> cmx{cols, cols_mxb2};
@@ -64,7 +64,7 @@ namespace mach
         auto cols = this->get_cols();
         auto copy_this = this->copy();
         auto copy_other = mxb2.copy();
-        quick_throw::throw_if_dimension_mismatch(*this, mxb2, "in cov");
+        throw_if::not_same_dims(*this, mxb2, "cov");
         
         copy_this -= this->mean();
         copy_other -= mxb2.mean();
@@ -92,7 +92,7 @@ namespace mach
         auto rows = this->get_rows();
         auto rows_mxb2 = mxb2.get_rows();
         if(this->get_cols() != mxb2.get_cols()){
-            throw mach::dimension_mismatch("row_cov col mismatch");
+            throw std::runtime_error("cols must match on row_cov");
         }
 
         Matrix<U> cmx{rows, rows_mxb2};
@@ -111,7 +111,7 @@ namespace mach
         auto cols = this->get_cols();
         auto cols_mxb2 = mxb2.get_cols();
         if(this->get_rows() != mxb2.get_rows()){
-            throw mach::dimension_mismatch("col_cov row mismatch");
+            throw std::runtime_error("rows must match on col_cov");
         }
 
         Matrix<U> cmx{cols, cols_mxb2};

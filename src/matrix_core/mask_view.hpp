@@ -17,11 +17,15 @@ namespace mach
             array<T*> ptr_arr{};
             long long rows{};
             long long cols{};
+            long long matrix_id{};
+            long long generation{};
             
         public:
             template<typename Tmx, typename BOOLmx>
             Mask_view(Matrix_base<Tmx, T> &mxb1, const Matrix_base<BOOLmx, bool> &mask)
             : ptr_arr{}
+            , matrix_id{mxb1.get_id()}
+            , generation{lifetime_table::get_gen(mxb1.get_id())}
             {   
                 auto mask_rows = mask.get_rows();
                 auto mask_cols = mask.get_cols();
@@ -72,17 +76,21 @@ namespace mach
             : Mask_view(const_cast<Matrix_base<Tmx, T>&>(mxb1), mask)
             {}
 
-            Mask_view(const mach::array<T*> &arr)
+            Mask_view(const mach::array<T*> &arr, long long id)
             : ptr_arr{arr}
             , rows{1}
             , cols{}
+            , matrix_id{id}
+            , generation{lifetime_table::get_gen(id)}
             {
                 this->cols = ptr_arr.size();
             }
-            Mask_view(mach::array<T*>&& arr)
+            Mask_view(mach::array<T*>&& arr, long long id)
             : ptr_arr{std::move(arr)}
             , rows{1}
             , cols{}
+            , matrix_id{id}
+            , generation{lifetime_table::get_gen(id)}
             {
                 this->cols = ptr_arr.size();
             }
@@ -95,11 +103,15 @@ namespace mach
             : ptr_arr{other.ptr_arr}
             , rows{other.rows}
             , cols{other.cols}
+            , matrix_id{other.matrix_id}
+            , generation{lifetime_table::get_gen(other.matrix_id)}
             {}
             Mask_view(Mask_view<T> &&other)
             : ptr_arr{std::move(other.ptr_arr)}
             , rows{other.rows}
             , cols{other.cols}
+            , matrix_id{other.matrix_id}
+            , generation{lifetime_table::get_gen(other.matrix_id)}
             {}
 
             inline long long get_rows()const{return rows;}
@@ -169,8 +181,9 @@ namespace mach
             }
             using Matrix_base<Mask_view<T>, T>::operator=;
 
-            operator bool()const{ //empty is valid with mask so always valid
-                return true;
+            operator bool()const{
+                auto current_gen {lifetime_table::get_gen(matrix_id)};
+                return (current_gen == generation) && (current_gen>0);
             }
 
             bool empty()const{
@@ -179,6 +192,15 @@ namespace mach
                 }
                 return false;
             }
+
+            inline long long get_id()const{
+                return this->matrix_id;
+            }
+
+            inline long long get_gen()const{
+                return this->generation; 
+            }
+
         
         private:
             //BASE EDITING FUNCTIONS

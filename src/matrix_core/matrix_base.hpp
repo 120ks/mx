@@ -3,13 +3,14 @@
 #include <random>
 #include <mutex>
 #include <cassert>
-#include "matrix_subtypes.hpp"
 #include <type_traits>
 #include <functional>
+#include <utility>
+#include "gmx.hpp"
+#include "matrix_exceptions.hpp"
+
 namespace mach
 {   
-    
-
     template<typename>
     class Matrix;
 
@@ -28,9 +29,9 @@ namespace mach
     template<typename, typename>
     class Rolling;
 
-    namespace gpu{
-        class Gmx;
-    }
+    
+    class Gmx;
+    
 
     template<typename Tmx, typename T>
     class Matrix_base
@@ -79,9 +80,9 @@ namespace mach
         /**
          * @attention LEVEL 2
          */
-        inline operator bool()const{
+        inline explicit operator bool()const{
             const auto& mx = static_cast<const Tmx&>(*this);
-            return mx;
+            return mx.operator bool();
         }
         /**
          * @attention LEVEL 2
@@ -214,6 +215,16 @@ namespace mach
             return {*this, mask};
         }
 
+        template<typename BOOLmx>
+        Mask_view<T> mask(const Matrix_base<BOOLmx, bool> &mask){
+            return {*this, mask};
+        }
+
+        template<typename BOOLmx>
+        const Mask_view<T> apply_mask(const Matrix_base<BOOLmx, bool> &mask)const{
+            return {*this, mask};
+        }
+
         /**
          * @attention LEVEL 2
          */
@@ -255,6 +266,7 @@ namespace mach
         inline Matrix<R> copy_as()const{
             return Matrix<R>{*this};
         }
+
         //
         //ASSIGN
         //
@@ -317,6 +329,15 @@ namespace mach
             broadcast(*this, val, operation::divide);
             return static_cast<Tmx&>(*this);
         }
+        /**
+         * 
+         */
+        #ifdef USE_CUDA
+            Gmx G()const{
+                return *this;
+            }
+            Tmx& operator=(const Gmx& gmx);
+        #endif
 
 
         /** @brief returns transposed
@@ -387,6 +408,8 @@ namespace mach
          */
         template<typename R>
         Matrix<T> new_from_cols(std::initializer_list<R> indexes)const;
+
+        Matrix<T> sum_to_shape(long long target_rows, long long target_cols)const; //TODO: define
 
         /** @brief returns reference (mask_view) to selected rows {0, 1, 2, n}
          */
@@ -514,6 +537,13 @@ namespace mach
         inline Mask_view<T> col_min();
         inline Mask_view<T> col_max();
 
+        //TODO: define these
+        inline std::pair<long long, long long> argmax_index()const;
+        inline std::pair<long long, long long> argmin_index()const;
+        inline std::pair<long long, long long> row_max_index()const;
+        inline std::pair<long long, long long> row_min_index()const;
+        inline std::pair<long long, long long> col_max_index()const;
+        inline std::pair<long long, long long> col_min_index()const;
 
         /** @brief return ref to element closest to given val
          */
@@ -605,9 +635,15 @@ namespace mach
         Tmx& z_scores(double = 1);
         Tmx& robust_scale(float = 0.2, float = 0.8);
         Tmx& robust_z(float = 0.2, float = 0.8, double = 1);
-        Tmx& batch_norm(double = 1);
-        Tmx& layer_norm(double= 1);
         Tmx& group_norm(long long, double = 1);
+        /**
+         * @brief normalize across rows (layer norm)
+         */
+        Tmx& row_norm(double degree = 1);
+        /**
+         * @brief normalize across cols (batch norm)
+         */
+        Tmx& col_norm(double degree = 1);
 
 
         //CLIPS AND EXHAUST
@@ -623,6 +659,7 @@ namespace mach
 
         //SPECIAL
         Tmx& abs();
+        Tmx& negative(); //TODO: define this
         Tmx& log();
         Tmx& exp();
 
@@ -662,6 +699,50 @@ namespace mach
         Tmx& root(const R&);
         template<typename Rmx, typename R>
         Tmx& root(const Matrix_base<Rmx, R>&);
+
+
+
+        ///MACHINE LEARNING DIRECTED
+        template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+        inline U cross_entropy_loss(const Matrix_base<Rmx, R>& target)const;
+
+        /**
+         * @brief relu with chosen multiplier eg 0, 0.01 etc
+         */
+        Tmx& relu(double multiplier = 0);
+        Tmx& sigmoid();
+        /**
+         * @brief gelu approx using faster tanh
+         */
+        Tmx& gelu();
+        Tmx& silu();
+        Tmx& elu(double alpha = 1.0);
+        Tmx& softmax();
+        Tmx& log_softmax();
+
+        Tmx& normalize_rows_euclidean(double eps = 1e-12);
+        Tmx& normalize_cols_euclidean(double eps = 1e-12);
+        
+        Tmx& forward_fill();
+        Tmx& backward_fill();
+        /**
+         * period n means using rows above i1-i0, -n is opposite i1-i2.
+         * always compered with the move so (i0-i1) / (i0-i2) / i2
+         */
+        Tmx& pct_change(long long periods = 1);
+        Tmx& log_returns(long long periods = 1);
+
+        /**
+         * creates a a pair, and doing (mx * pair.first)+= pair.second, returns a matrix of the predicted values
+         * @attention cols are treated as features, 
+         */
+        template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+        std::pair<Matrix<U>, U> lin_reg(const Matrix_base<Rmx, R>& target);
+        
+        template<typename Function> //must return based on num of classes(targets) given
+        Matrix<T> one_hot(long long num_classes, Function function)const;
+
+        Matrix<T> pca(long long n_components);
 
         //CHARTING FEATURES
         void information()const;
@@ -758,124 +839,8 @@ namespace mach
         Tmx& rolling_median(long long trail = 1);
         Tmx& rolling_min(long long trail = 1);
         Tmx& rolling_max(long long trail = 1);
+        
     };
-
-//
-//FLAG SKELETONS
-//
-    template<typename Tmx, typename T>
-    class mask_flag
-    {   
-    private:
-        friend class Matrix<T>;
-        friend class Matrix_view<T>;
-        friend class Mask_view<T>;
-
-    public:
-        Matrix_base<Tmx, T>* ptr{};
-        bool row_mask{false};
-        bool col_mask{false};
-        bool logical_and{false};
-
-
-        mask_flag(const Matrix_base<Tmx, T> &mxb1, bool row_m = false, bool col_m = false, bool use_and_logic = false) 
-        : ptr{& const_cast<Matrix_base<Tmx, T> &> (mxb1)}
-        , row_mask{row_m}
-        , col_mask{col_m}
-        , logical_and{use_and_logic}
-        {}
-
-
-        mask_flag(const mask_flag<Tmx, T>&) = delete;
-        mask_flag(mask_flag<Tmx, T> &&other)
-        : ptr{other.ptr} 
-        , row_mask{other.row_mask}
-        , col_mask{other.col_mask}
-        , logical_and{other.logical_and}
-        {other.ptr = nullptr;}
-
-        mask_flag<Tmx, T>& operator=(mask_flag<Tmx, T>&&) = delete;
-        mask_flag<Tmx, T>& operator=(const mask_flag<Tmx, T>&) = delete;
-        ~mask_flag() = default;
-    };
-
-    template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::M(){
-        return {*this};
-    }
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::M()const{
-        return {*this};
-    }
-    template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMA(){
-        return {*this, true, false, true}; //rowmask, colmask, LOGICAL AND bools
-    }
-    template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMA(){
-        return {*this, false, true, true};
-    }
-
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMA()const{
-        return {*this, true, false, true};
-    }
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMA()const{
-        return {*this, false, true, true};
-    }
-
-    template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMO(){
-        return {*this, true, false, false};
-    }
-    template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMO(){
-        return {*this, false, true, false};
-    }
-
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMO()const{
-        return {*this, true, false, false};
-    }
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMO()const{
-        return {*this, false, true, false};
-    }
-    template<typename T>
-    class assign_flag
-    {
-        friend class Matrix<T>;
-        Matrix<T>* ptr{};
-    public:
-        
-        assign_flag(Matrix<T> &mx) : ptr{&mx}{}
-        assign_flag(const Matrix<T> &mx) = delete;
-        assign_flag(Matrix<T> &&mx) = delete;
-        assign_flag& operator= (const assign_flag&) = delete;
-        assign_flag& operator= (assign_flag&&) = delete;
-        
-        template<typename Rmx, typename R>
-        Matrix<T>& operator=(const Matrix_base<Rmx, R>&);
-        Matrix<T>& operator=(Matrix<T>);
-        Matrix<T>& operator=(const mach::gpu::Gmx& gmx);
-
-    };  
-
-    template<typename T>
-    class view_assign_flag
-    {
-        friend class Matrix_view<T>;
-        Matrix_view<T>* ptr{};
-    public:
-        
-        view_assign_flag(Matrix_view<T> &mxv1) : ptr{&mxv1}{}
-        view_assign_flag(const view_assign_flag<T>&) = delete;
-        view_assign_flag(view_assign_flag<T>&&) = delete;
-        view_assign_flag<T>& operator= (const view_assign_flag<T>&) = delete;
-        view_assign_flag<T>& operator= (view_assign_flag<T>&&) = delete;
-        
-        Matrix_view<T>& operator=(Matrix_view<T>);
-        Matrix_view<T>& operator=(Matrix<T> &matrix);
-    };  
 }//namespace
+
+

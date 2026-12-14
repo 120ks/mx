@@ -72,9 +72,12 @@ set file level at beginning
     - statistics
 
 
+//IMPORTANT
+    avoid creating matrix objects inside Gmx or other cuda functions, this leads to very easily hard to find bugs.
 
-
-
+//IDEA
+    check about a memory pool for basic mx object, that would allocate eg. 5gb of void* mem, to faster calculate and create matrices.
+    
 
 //TEST THESE functions
 
@@ -83,6 +86,3 @@ init functions, concat_top and side, ref cols/rows, "closest" functions, transpo
 
 //ADD EXCEPTION HANDLING TO ALMOST ALL FUNCTIONS
 
-
-//TODO: make broadcast &mxb1 == &mxb2 make a copy of mxb1.
-//TODO: make quick exceptions -> throw_ifs:: and seperate file

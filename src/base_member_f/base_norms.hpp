@@ -58,19 +58,17 @@ namespace mach
         return static_cast<Tmx&>(*this);
     }
 
-    //BATCH; LAYER; GROUP NORMs
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::batch_norm(double degree){
-        auto means = this->col_mean();
-        auto sd = this->col_std();
+    Tmx& Matrix_base<Tmx, T>::row_norm(double degree){
+        auto means = this->row_mean();
+        auto sd = this->row_std();
         (*this -= means) /= sd;
         return static_cast<Tmx&>(*this);
     }
-
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::layer_norm(double degree){
-        auto means = this->row_mean();
-        auto sd = this->row_std();
+    Tmx& Matrix_base<Tmx, T>::col_norm(double degree){
+        auto means = this->col_mean();
+        auto sd = this->col_std();
         (*this -= means) /= sd;
         return static_cast<Tmx&>(*this);
     }
@@ -86,9 +84,34 @@ namespace mach
 
         for(long long group = 0 ; group<groups ; group++){
             auto end = start + group_members;
-            this->cols_at(start, end).layer_norm(degree);
+            this->cols_at(start, end).row_norm(degree);
             start = end;
         }
         return static_cast<Tmx&>(*this);
     }
+
+    template<typename Tmx, typename T>
+    Tmx& Matrix_base<Tmx, T>::normalize_rows_euclidean(double eps){ //TEST: 
+        auto f = [](auto& mx){
+            return mx.euclidean();
+        };
+        auto row_euclidean = this->row_scalar_operation(f);
+        row_euclidean += eps;
+        this->set_nan(0);
+        return static_cast<Tmx&>(*this);
+    }
+
+    template<typename Tmx, typename T>
+    Tmx& Matrix_base<Tmx, T>::normalize_cols_euclidean(double eps){ //TEST: 
+        auto f = [](auto& mx){
+            return mx.euclidean();
+        };
+        auto row_euclidean = this->col_scalar_operation(f);
+        *this /= row_euclidean;
+        this->set_nan(0);
+        return static_cast<Tmx&>(*this);
+    }
+
+
+
 }

@@ -1,38 +1,27 @@
+#include "gmx_copy.hpp"
+#include <iostream>
+#include "gmx.hpp"
+#include "gmx_copy.hpp"
+#include "matrix_view.hpp"
+#include "mask_view.hpp"
 #include "mach_gpu.hpp"
-#include "matrix.hpp"
-#include <thrust/device_vector.h>
-#include <thrust/transform.h>
-#include <thrust/functional.h>
+#include <cuda_runtime.h>
 
-namespace mach::gpu
-{       
-
-    //error check
-    inline void check_cuda(cudaError_t err, const char* msg) {
-        if (err != cudaSuccess) {
-            throw std::runtime_error(std::string(msg) + ": " + cudaGetErrorString(err));
-        }
-    }
+namespace mach
+{   
 
     /**
      * @brief convert To gpu_matrix (Gmx) with auto gmx = matrix.G() flag, for speed during hot loops, 
      * convert back with matrix = gmx or if you expect dimensions to change use assign flag matrix.A() = gmx;
      */
-    Gmx::Gmx(long long rows, long long cols, float val)
+    Gmx::Gmx(long long rows, long long cols)
     : m_rows{rows}
     , m_cols{cols}
     , m_total_alloc{rows*cols*static_cast<long long>(sizeof(float))}
     {   
         memory_pool();
-
-        if(rows < 0 || cols < 0){
-            throw dimension_mismatch("rows or cols cant be negative Gmx()");
-        }
-        if(rows == 0 || cols == 0){
-            return;
-        }
+        throw_if::empty(*this, "Gmx");
         check_cuda(cudaMallocAsync(&m_data, m_total_alloc, cudaStreamPerThread), "failed malloc Gmx()"); 
-        check_cuda(cudaMemsetAsync(m_data, val, m_total_alloc, cudaStreamPerThread), "failed Memset Gmx()");
     }
 
     Gmx::Gmx(Gmx&& other)noexcept
@@ -46,84 +35,70 @@ namespace mach::gpu
         other.m_rows = 0;
         other.m_cols = 0;
         other.m_total_alloc = 0;
+        lifetime_table::no_data(other.m_gmx_id);
     }
 
     Gmx::Gmx(const Gmx& other)
     : m_rows{other.m_rows}
     , m_cols{other.m_cols}
-    , m_data{other.m_data}
+    , m_data{nullptr}
     , m_total_alloc{other.m_total_alloc}
     {   
         memory_pool();
         if(other.m_data == nullptr){
             return;
         }
-        if(other.m_rows>0 || other.m_cols > 0){
-            return;
-        }
-        check_cuda(cudaMallocAsync(&m_data, m_total_alloc, cudaStreamPerThread), "failed cuda mallo Gmx(&)");
-        check_cuda(cudaMemcpyAsync(m_data, other.m_data, other.m_total_alloc, cudaMemcpyDeviceToDevice, cudaStreamPerThread), "failed cuda memcpy Gmx(&)");
-    }
-    template<typename R>
-    Gmx::Gmx(const Matrix<R>& mx)
-    : m_rows{mx.get_rows()}
-    , m_cols{mx.get_cols()}
-    {
-        memory_pool();
-        if(m_rows<0 || m_cols<0){
-            throw dimension_mismatch("rows or cols cant be under 0 Gmx(mx)");
-        }
-        m_total_alloc = m_rows*m_cols*sizeof(float);
-        if(m_rows == 0 || m_cols == 0){
-            return;
-        }
+        throw_if::empty(*this, "Gmx");
+        check_cuda(cudaMallocAsync(&m_data, m_total_alloc, cudaStreamPerThread), 
+                    "failed cuda mallo Gmx(&)");
 
-        if constexpr(std::is_same_v<R, float>){
-            check_cuda(cudaMallocAsync(&m_data, m_total_alloc, cudaStreamPerThread), "failed malloc gmx(mx)");
-            check_cuda(cudaMemcpyAsync(m_data, mx.begin(), m_total_alloc, cudaMemcpyHostToDevice, cudaStreamPerThread), "Memcpy operator= gmx");
-            return;
-        }
-        auto alloc = this->m_rows * this->m_cols;
-        auto host_ptr = std::make_unique<float[]>(alloc);
-        std::copy(mx.begin(), mx.end(), host_ptr.get());
-        
-        check_cuda(cudaMallocAsync(&m_data, m_total_alloc, cudaStreamPerThread), "failed malloc gmx(mx)");
-        check_cuda(cudaMemcpyAsync(m_data, host_ptr.get(), m_total_alloc, cudaMemcpyHostToDevice, cudaStreamPerThread), "Memcpy operator= gmx");
+        check_cuda(cudaMemcpyAsync(m_data, other.m_data, other.m_total_alloc, 
+                    cudaMemcpyDeviceToDevice, cudaStreamPerThread), 
+                    "failed cuda memcpy Gmx(&)");
+    }
+
+
+    template<typename Tmx, typename T>
+    Gmx::Gmx(const Matrix_base<Tmx, T>& mxb)
+    : m_rows{mxb.get_rows()}
+    , m_cols{mxb.get_cols()}
+    {   
+        memory_pool();
+        throw_if::empty(*this, "Gmx");
+        m_total_alloc = m_rows*m_cols*sizeof(float);
+
+        check_cuda(cudaMallocAsync(&m_data, m_total_alloc, cudaStreamPerThread), 
+                    "failed malloc gmx(mx)");
+        check_cuda(cudaStreamSynchronize(cudaStreamPerThread), 
+                    "cudaStreamSynchronize Gmx(mxb)");
+        copy_host(*this, mxb);
     }
 
 
     Gmx::~Gmx(){
-        if(m_data){
-            cudaFree(m_data);
+        if(m_data) {
+            cudaFreeAsync(m_data, cudaStreamPerThread);
             m_data = nullptr;
         }
+        lifetime_table::remove_id(m_gmx_id);
     }
 
     Gmx& Gmx::operator=(Gmx other){
+        throw_if::not_same_dims(*this, other, "assigning different dims without assign flag .A() is prohibited");
         std::swap(m_rows, other.m_rows);
         std::swap(m_cols, other.m_cols);
         std::swap(m_total_alloc, other.m_total_alloc);
         std::swap(m_data, other.m_data);
         return *this;
+    }   
+    template<typename Tmx, typename T>
+    Gmx& Gmx::operator=(const Matrix_base<Tmx, T> &mx){
+        *this = mx.G();
+        return *this;
     }
-    template<typename R>
-    Gmx& Gmx::operator=(const Matrix<R>& mx){
-        if(!(m_rows == mx.get_rows() && m_cols == mx.get_cols())){
-            throw dimension_mismatch("Gmx operator=(const Matrix<R>&");
-        }
-        
-        if(m_total_alloc>0){
-            if constexpr(std::is_same_v<R, float>){
-                check_cuda(cudaMallocAsync(&m_data, m_total_alloc, cudaStreamPerThread), "failed malloc gmx(mx)");
-                check_cuda(cudaMemcpyAsync(m_data, mx.begin(), m_total_alloc, cudaMemcpyHostToDevice, cudaStreamPerThread), "Memcpy operator= gmx");
-                return *this;
-            }   
-            auto alloc = this->m_rows * this->m_cols;
-            auto host_ptr = std::make_unique<float[]>(alloc);
-            std::copy(mx.begin(), mx.end(), host_ptr.get());
-            
-            check_cuda(cudaMemcpyAsync(m_data, host_ptr.get(), m_total_alloc,cudaMemcpyHostToDevice, cudaStreamPerThread), "Memcpy operator= gmx");
-        }
+
+    Gmx& Gmx::operator=(float value){
+        cuda_broadcast(*this, value, operation::equal);
         return *this;
     }
 
@@ -139,22 +114,18 @@ namespace mach::gpu
     float* Gmx::data(){
         return m_data;
     }
-
     const float* Gmx::data()const{
         return m_data;
     }
-    Gmx Gmx::matmul(const Gmx bmx2){
+    Gmx Gmx::matmul(const Gmx &gmx2){
         auto rows1 = this->get_rows();
         auto ks = this->get_cols();
-        auto rows2 = bmx2.get_rows();
-        auto cols2 = bmx2.get_cols();
+        auto rows2 = gmx2.get_rows();
+        auto cols2 = gmx2.get_cols();
 
-        if(ks != rows2){
-            throw dimension_mismatch("matmul ks = rows2");
-        }
-        Gmx bmx3{rows1, cols2, 0};
-        cuda_matmul(*this, bmx2, bmx3); 
-        return bmx3;
+        Gmx gmx3{rows1, cols2};
+        cuda_matmul(*this, gmx2, gmx3);
+        return gmx3;
     }
 
     Gmx& Gmx::transpose(){
@@ -162,102 +133,132 @@ namespace mach::gpu
         return *this;
     }
 
-    Gmx& Gmx::Relu(float multiplier){
-        cuda_Relu(*this, multiplier);
+    Gmx& Gmx::relu(float multiplier){
+        cuda_relu(*this, multiplier);
         return *this;
     }
 
+    Matrix<float> Gmx::X(){
+        return {*this};
+    }
 
-    Gmx& Gmx::operator+=(const Gmx& gmx){
-        cuda_broadcast(*this, gmx, operation::add);
+    //operator for base = 
+    template<typename Tmx, typename T>
+    Tmx& Matrix_base<Tmx, T>::operator=(const Gmx& gmx){
+        copy_device(*this, gmx);
+        return static_cast<Tmx&>(*this);
+    }
+
+    Gmx& Gmx::rolling_sum(int trail){
+        cuda_rolling_sum(*this, trail);
+        std::cerr<<"here\n";
         return *this;
     }
-    Gmx& Gmx::operator-=(const Gmx& gmx){
-        cuda_broadcast(*this, gmx, operation::substract);
+    Gmx& Gmx::rolling_var(int trail, int degree){
+        cuda_rolling_var(*this, trail, degree);
         return *this;
     }
-    Gmx& Gmx::operator*=(const Gmx& gmx){
-        cuda_broadcast(*this, gmx, operation::multiply);
+    Gmx& Gmx::rolling_mean(int trail){
+        cuda_rolling_mean(*this, trail);
         return *this;
     }
-    Gmx& Gmx::operator/=(const Gmx& gmx){
-        cuda_broadcast(*this, gmx, operation::divide);
+    Gmx& Gmx::rolling_std(int trail, int degree){
+        cuda_rolling_std(*this, trail, degree);
         return *this;
     }
-
-    Gmx operator+(const Gmx& gmx1, const Gmx& gmx2){
-        Gmx gmx3 = gmx1;
-        return gmx3 += gmx2;
-    }
-    Gmx operator-(const Gmx& gmx1, const Gmx& gmx2){
-        Gmx gmx3 = gmx1;
-        return gmx3 -= gmx2;
-    }
-    Gmx operator*(const Gmx& gmx1, const Gmx& gmx2){
-        Gmx gmx3 = gmx1;
-        return gmx3 *= gmx2;
-    }
-    Gmx operator/(const Gmx& gmx1, const Gmx& gmx2){
-        Gmx gmx3 = gmx1;
-        return gmx3 /= gmx2;
-    }
-
-
-
-
-
-
-
-
-
-    //PREDFINITIONS FOR FUNCTIONS
-    template Gmx::Gmx(const Matrix<float>&);
-    template Gmx::Gmx(const Matrix<double>&);
-    template Gmx::Gmx(const Matrix<int>&);
-    template Gmx::Gmx(const Matrix<bool>&);
-    template Gmx::Gmx(const Matrix<long long>&);
-    template Gmx::Gmx(const Matrix<size_t>&);
-    template Gmx::Gmx(const Matrix<char>&);
-
-    template Gmx& Gmx::operator=(const Matrix<float>&);
-    template Gmx& Gmx::operator=(const Matrix<double>&);
-    template Gmx& Gmx::operator=(const Matrix<int>&);
-    template Gmx& Gmx::operator=(const Matrix<bool>&);
-    template Gmx& Gmx::operator=(const Matrix<long long>&);
-    template Gmx& Gmx::operator=(const Matrix<size_t>&);
-    template Gmx& Gmx::operator=(const Matrix<char>&);
 }
- // namespace mach::gpu
-
 
 namespace mach{
-    template<typename T>
-    Matrix<T>& Matrix<T>::operator=(const mach::gpu::Gmx& bmx){
-        if(!(this->rows == bmx.get_rows() && this->cols == bmx.get_cols())){
-            throw dimension_mismatch("Matrix operator=(const Gmx<R>&");
-        }
-        auto alloc = this->rows * this->cols;
-        if constexpr(std::is_same_v<T, float>){
-            mach::gpu::check_cuda(cudaMemcpyAsync(this->begin(), bmx.data(), alloc*sizeof(float), cudaMemcpyDeviceToHost, cudaStreamPerThread), 
-                    "Matrix operator=(const Gmx<R>&");
+    //PREDFINITIONS FOR FUNCTIONS
+    class Gmx;
+    template<typename> class Matrix;
+    template<typename> class Matrix_view;
+    template<typename> class Mask_view;
 
-            return *this;
-        }
-        auto host_ptr = std::make_unique<float[]>(alloc);
 
-        mach::gpu::check_cuda(cudaMemcpyAsync(host_ptr.get(), bmx.data(), alloc*sizeof(float), cudaMemcpyDeviceToHost, cudaStreamPerThread), 
-                    "Matrix operator=(const Gmx<R>&");
-                    
-        std::copy(host_ptr.get(), host_ptr.get() + alloc, this->begin());
-        return *this;
-    }
+    template Gmx::Gmx(const Matrix_base<Matrix<double>, double>&);
+    template Gmx::Gmx(const Matrix_base<Matrix_view<double>, double>&);
+    template Gmx::Gmx(const Matrix_base<Mask_view<double>, double>&);
 
-    template mach::Matrix<float>& mach::Matrix<float>::operator=(const mach::gpu::Gmx&);
-    template mach::Matrix<double>& mach::Matrix<double>::operator=(const mach::gpu::Gmx&);
-    template mach::Matrix<int>& mach::Matrix<int>::operator=(const mach::gpu::Gmx&);
-    template mach::Matrix<bool>& mach::Matrix<bool>::operator=(const mach::gpu::Gmx&);
-    template mach::Matrix<long long>& mach::Matrix<long long>::operator=(const mach::gpu::Gmx&);
-    template mach::Matrix<size_t>& mach::Matrix<size_t>::operator=(const mach::gpu::Gmx&);
-    template mach::Matrix<char>& mach::Matrix<char>::operator=(const mach::gpu::Gmx&);
+    template Gmx::Gmx(const Matrix_base<Matrix<float>, float>&);
+    template Gmx::Gmx(const Matrix_base<Matrix_view<float>, float>&);
+    template Gmx::Gmx(const Matrix_base<Mask_view<float>, float>&);
 
+    template Gmx::Gmx(const Matrix_base<Matrix<bool>, bool>&);
+    template Gmx::Gmx(const Matrix_base<Matrix_view<bool>, bool>&);
+    template Gmx::Gmx(const Matrix_base<Mask_view<bool>, bool>&);
+
+    template Gmx::Gmx(const Matrix_base<Matrix<int>, int>&);
+    template Gmx::Gmx(const Matrix_base<Matrix_view<int>, int>&);
+    template Gmx::Gmx(const Matrix_base<Mask_view<int>, int>&);
+
+    template Gmx::Gmx(const Matrix_base<Matrix<char>, char>&);
+    template Gmx::Gmx(const Matrix_base<Matrix_view<char>, char>&);
+    template Gmx::Gmx(const Matrix_base<Mask_view<char>, char>&);
+
+    template Gmx::Gmx(const Matrix_base<Matrix<long long>, long long>&);
+    template Gmx::Gmx(const Matrix_base<Matrix_view<long long>, long long>&);
+    template Gmx::Gmx(const Matrix_base<Mask_view<long long>, long long>&);
+
+    template Gmx::Gmx(const Matrix_base<Matrix<size_t>, size_t>&);
+    template Gmx::Gmx(const Matrix_base<Matrix_view<size_t>, size_t>&);
+    template Gmx::Gmx(const Matrix_base<Mask_view<size_t>, size_t>&);
+
+    // Gmx::operator=(const Matrix_base<Derived, T>&)
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix<double>, double>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix_view<double>, double>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Mask_view<double>, double>&);
+
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix<float>, float>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix_view<float>, float>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Mask_view<float>, float>&);
+
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix<bool>, bool>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix_view<bool>, bool>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Mask_view<bool>, bool>&);
+
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix<int>, int>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix_view<int>, int>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Mask_view<int>, int>&);
+
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix<char>, char>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix_view<char>, char>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Mask_view<char>, char>&);
+
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix<long long>, long long>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix_view<long long>, long long>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Mask_view<long long>, long long>&);
+
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix<size_t>, size_t>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Matrix_view<size_t>, size_t>&);
+    template Gmx& Gmx::operator=(const Matrix_base<Mask_view<size_t>, size_t>&);
+
+    // Matrix_base<Derived, T>::operator=(const Gmx&)
+    template Matrix<double>& Matrix_base<Matrix<double>, double>::operator=(const Gmx&);
+    template Matrix_view<double>& Matrix_base<Matrix_view<double>, double>::operator=(const Gmx&);
+    template Mask_view<double>& Matrix_base<Mask_view<double>, double>::operator=(const Gmx&);
+
+    template Matrix<float>& Matrix_base<Matrix<float>, float>::operator=(const Gmx&);
+    template Matrix_view<float>& Matrix_base<Matrix_view<float>, float>::operator=(const Gmx&);
+    template Mask_view<float>& Matrix_base<Mask_view<float>, float>::operator=(const Gmx&);
+
+    template Matrix<bool>& Matrix_base<Matrix<bool>, bool>::operator=(const Gmx&);
+    template Matrix_view<bool>& Matrix_base<Matrix_view<bool>, bool>::operator=(const Gmx&);
+    template Mask_view<bool>& Matrix_base<Mask_view<bool>, bool>::operator=(const Gmx&);
+
+    template Matrix<int>& Matrix_base<Matrix<int>, int>::operator=(const Gmx&);
+    template Matrix_view<int>& Matrix_base<Matrix_view<int>, int>::operator=(const Gmx&);
+    template Mask_view<int>& Matrix_base<Mask_view<int>, int>::operator=(const Gmx&);
+
+    template Matrix<char>& Matrix_base<Matrix<char>, char>::operator=(const Gmx&);
+    template Matrix_view<char>& Matrix_base<Matrix_view<char>, char>::operator=(const Gmx&);
+    template Mask_view<char>& Matrix_base<Mask_view<char>, char>::operator=(const Gmx&);
+
+    template Matrix<long long>& Matrix_base<Matrix<long long>, long long>::operator=(const Gmx&);
+    template Matrix_view<long long>& Matrix_base<Matrix_view<long long>, long long>::operator=(const Gmx&);
+    template Mask_view<long long>& Matrix_base<Mask_view<long long>, long long>::operator=(const Gmx&);
+
+    template Matrix<size_t>& Matrix_base<Matrix<size_t>, size_t>::operator=(const Gmx&);
+    template Matrix_view<size_t>& Matrix_base<Matrix_view<size_t>, size_t>::operator=(const Gmx&);
+    template Mask_view<size_t>& Matrix_base<Mask_view<size_t>, size_t>::operator=(const Gmx&);
 }

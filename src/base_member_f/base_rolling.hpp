@@ -97,6 +97,9 @@ Tmx& Matrix_base<Tmx, T>::rolling_max(long long trail){
     return apply_rolling(trail, true, f);
 }
 
+
+//TODO: Add trail to be so that 2 is current and other and not current and two others
+//TODO: make this so that it uses cols for calculating / ad col version
 template<typename Tmx, typename T>
 template<typename Function, typename ...Args>
 Tmx& Matrix_base<Tmx, T>::apply_rolling(long long trail, bool use_openmp, Function function, Args... arguments){

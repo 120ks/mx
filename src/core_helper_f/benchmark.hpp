@@ -44,6 +44,9 @@ namespace mach::benchmark
         }
 
         double result_avg(){
+            if(results.size()==0){
+                return 0;
+            }
             double mean = 0;
             for(const auto time : results){
                 mean += time;

@@ -7,10 +7,10 @@
 #include "iostream"
 
 
-namespace mach::gpu
+namespace mach
 {
     
-    #define TILE_W 32
+    #define TILE_W 16
 
     __global__ void transpose_kernel(float* __restrict__ mx1_out, const float* __restrict__ mx1_in, int rows, int cols){
         int in_row = blockIdx.y*blockDim.y + threadIdx.y;
@@ -36,6 +36,7 @@ namespace mach::gpu
     }
 
     void cuda_transpose(Gmx& mx){
+        memory_pool();
         auto rows = mx.get_rows();
         auto cols = mx.get_cols();
 
@@ -43,13 +44,15 @@ namespace mach::gpu
         float* d_mx = mx.data();
         float* d_mxT = nullptr;
 
-        cudaMalloc(&d_mxT, alloc_mx);
+        cudaMallocAsync(&d_mxT, alloc_mx, cudaStreamPerThread);
 
         dim3 threads(TILE_W, TILE_W);
         dim3 blocks((cols + threads.x-1)/threads.x, (rows+threads.y-1)/threads.y);
 
-        transpose_kernel<<<blocks, threads>>>(d_mxT, d_mx, rows, cols);
-        cudaMemcpy(d_mx, d_mxT, alloc_mx, cudaMemcpyDeviceToHost);
-        cudaFree(d_mxT);
+        transpose_kernel<<<blocks, threads, 0, cudaStreamPerThread>>>(d_mxT, d_mx, rows, cols);
+        mx.m_rows = cols;
+        mx.m_cols = rows;
+        std::swap(mx.m_data, d_mxT);
+        cudaFreeAsync(d_mxT, cudaStreamPerThread);
     }
 } // namespace mach::gpu

@@ -28,12 +28,11 @@ also notewworthy is differences between get_transposed and transpose (which is o
 //
 
 to give general idea the three mx classes (Matrix, Matrix_view, Mask_view) can be largely in multiple functions be treated interchangably,
-if you convert any of them to base.
+if you convert any of them to base. (there is also the optimized computational mx type gmx, which does not derive from base, more on it later)
 
 If you have a function that accepts Matrix_base, by using the member functions, it is quaranteed that every feature works like it was matrix, view or mask_view (refmx)
 only slight clarification on slicing, where they can return either view(Matrix and Matrix_view) or Mask_view (Mask_view).
-To use it only for slicing and say + *, .func() or passing to other function they work the same, however maskview does not (currently)(//TODO:)
-utilize lifetime table, so the ptr's in the maskview can used while dangling
+To use it only for slicing and say + *, .func() or passing to other function they work the same.
 
 //create matrix
 
@@ -139,13 +138,9 @@ matrix<ref> = matrix2<ref>  //copies all of the refs from matrix2, note that thi
     //way easier and in most cases what you would wanted
 
 //mask_flag
-
     //returns a temp object that direcly creates a mask_view object
     matrix.M() < 0 = 2
     matrix.M() < matrix2 *= matrix2.M()>matrix1;
-
-
-
 
 //assign_flag
 
@@ -162,6 +157,8 @@ matrix.A() = matrix_base(derived)  //makes matrix match matrix_base interface
 matrix_view.A() = matrix_view2 //makes matrix_view a copy or moves matrix_view2 to it
 matrix_view.A() = matrix   // matrix_view is now pointing at matrix
 
+mask_view.A() = mask_view2 //replaces old mask_view with mask_view 2 (either copy or move)
+
 
 //view_flag
 
@@ -175,6 +172,24 @@ func(matrix.V()) //gives the view as parameters, as most functions take either v
 //it frees the matrices for other places after this.
 
 
+//gpu flags
+
+    mx.G() 
+    //returns Gmx object that is a matrix type object that can be used inside gpu operation.
+    //note that this is a copy of the original, not a direct link and needs to be assigned back if wished to be used.
+
+    gmx.X() 
+    //returns a Matrix<float> that is a copy of the gmx object, which can be used to to functions only avaibale on gpu or overall get the converted mx
+    //note that this is a copy of the original, not a direct link and needs to be assigned back if wished to save result back to vram
+
+    
+
+
+
+
+    
+
+
 
 //for Matrix_view only member functions
 reset_view()                    //resets the slice so becomes a plain view of matrix
@@ -184,15 +199,14 @@ force_update()                  //NOT RECOMMENDED, will update version to match 
 
 //lifetime
 
-//for both matrix and matrix_view exists override virtual function, allowing the checking of the data with if(mx, mxv, mxb)
+//for all mx base types there exists a function, allowing the checking of the data with if(mx, mxv, mxb etc)
 //returning true if the data is valid and wont throw no data exceptions.
-//for compatability the mask_view also has one, returning true always.
 
 
 //few notes:
     1. the flag becomes false in two scenarios:
         - when the matrix is destructed
-        - when the matrix is moved.
+        - when the matrix is moved -> only on mx objects that are not Matrix.
 
     2. the matrix can have its id be true when empty matrix is reconstructed, this means for example matrix.A() = func(std::move(matrix));
         - however all previous views lose their ability to connect to this, as moving makes gen -negative and reassign updates it to be = abs(gen) + 1
@@ -230,9 +244,15 @@ previously
 the functions are named to be as interpretable as possible while not being too long
 //comments are added to ones that might not give clear idea
 
+#ifdef USE_CUDA
+Gmx G()const
+Tmx& operator=(const Gmx& gmx);
+#endif
+
+
 /** @brief returns transposed
 */
-Matrix<T> transpose()const;
+Matrix<T> get_transposed()const;
 
 /** @brief sorts elements in given base derivant
 */
@@ -346,136 +366,145 @@ long long find(const R)const;
 
 /** @brief return sum of whole mx
 */
-T sum()const;
+inline T sum()const;
 
 /** @brief return matrix of sums of every row (rows x 1)
 */
-Matrix<T> row_sum()const;
+inline Matrix<T> row_sum()const;
 
 /** @brief return matrix of sums of every col (1 x cols)
 */
-Matrix<T> col_sum()const;
+inline Matrix<T> col_sum()const;
 
 /** @brief return mean of mx (avg)
 */
 template<typename R = std::common_type_t<T, float>>
-R mean()const;
+inline R mean()const;
 
 /** @brief return matrix of mean's of every row (rows x 1)
 */
 template <typename R = std::common_type_t<T, float>>
-Matrix<R> row_mean()const;
+inline Matrix<R> row_mean()const;
 
 /** @brief return matrix of mean's of every col (1, cols)
 */
 template <typename R = std::common_type_t<T, float>>
-Matrix<R> col_mean()const;
+inline Matrix<R> col_mean()const;
 
 /** @brief returns the median (center) of mx
 */
-T median()const;
+inline T median()const;
+
+
+/** @brief returns the median (center) of mx
+*  @attention for this to work correctly, the matrix should be pre sorted and flat (or if you want abs positioned median)
+*  @attention also if you dont want to get nan it should be nan dropped
+*/
+inline T median_pre_sorted()const;
 
 /** @brief returns matrix of the median (center) of every row (rows x 1)
 */
-Matrix<T> row_median()const;
+inline Matrix<T> row_median()const;
 
 /** @brief returns matrix of the median (center) of every col (1, cols)
 */
-Matrix<T> col_median()const;
+inline Matrix<T> col_median()const;
 
 /** @brief returns variance of mx
 */
 template<typename R = std::common_type_t<T, float>>
-R var(float = 0)const;
+inline R var(R = 0)const;
 
 template <typename R = std::common_type_t<T, float>>
-Matrix<R> row_var(float = 0)const;
+inline Matrix<R> row_var(R = 0)const;
 
 template <typename R = std::common_type_t<T, float>>
-Matrix<R> col_var(float = 0)const;
+inline Matrix<R> col_var(R = 0)const;
 
 template<typename R = std::common_type_t<T, float>>
-R std(float = 0)const;
+inline R std(R = 0)const;
 
 template <typename R = std::common_type_t<T, float>>
-Matrix<R> row_std(float = 0)const;
+inline Matrix<R> row_std(R = 0)const;
 
 template <typename R = std::common_type_t<T, float>>
-Matrix<R> col_std(float = 0)const;
+inline Matrix<R> col_std(R = 0)const;
 
 //MIN AND MAX
-const T& min()const;
-const T& max()const;
-const Mask_view<T> row_min()const;
-const Mask_view<T> row_max()const;
-const Mask_view<T> col_min()const;
-const Mask_view<T> col_max()const;
+inline const T& min()const;
+inline const T& max()const;
+inline const Mask_view<T> row_min()const;
+inline const Mask_view<T> row_max()const;
+inline const Mask_view<T> col_min()const;
+inline const Mask_view<T> col_max()const;
 
-T& min();
-T& max();
-Mask_view<T> row_min();
-Mask_view<T> row_max();
-Mask_view<T> col_min();
-Mask_view<T> col_max();
+inline T& min();
+inline T& max();
+inline Mask_view<T> row_min();
+inline Mask_view<T> row_max();
+inline Mask_view<T> col_min();
+inline Mask_view<T> col_max();
 
 
 /** @brief return ref to element closest to given val
 */
 template<typename R>
-T& closest(const R val);
+inline T& closest(const R val);
 
 /** @brief return const ref to element closest to given val
 */
 template<typename R>
-const T& closest(const R)const;
+inline const T& closest(const R)const;
 
 template<typename R>
-Mask_view<T> row_closest(const R value); //TEST: 
+inline Mask_view<T> row_closest(const R value); //TEST: 
 
 template<typename R>
-const Mask_view<T> row_closest(const R value)const; //TEST: 
+inline const Mask_view<T> row_closest(const R value)const; //TEST: 
 
 template<typename R>
-Mask_view<T> col_closest(const R value); //TEST: 
+inline Mask_view<T> col_closest(const R value); //TEST: 
 
 template<typename R>
-const Mask_view<T> col_closest(const R value)const; //TEST: 
+inline const Mask_view<T> col_closest(const R value)const; //TEST: 
 
 //CORRELATION, COVARIANCE
 template<typename U = std::common_type_t<T, float>>
-U auto_corr(long long = 1, float = 1)const;
+inline U auto_corr(long long = 1, float = 1)const;
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-U corr(const Matrix_base<Rmx, R>&, float = 1)const;
+inline U corr(const Matrix_base<Rmx, R>&, float = 1)const;
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>> 
-Matrix<U> auto_row_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
+inline Matrix<U> auto_row_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-Matrix<U> auto_col_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
+inline Matrix<U> auto_col_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-Matrix<U> row_corr(const Matrix_base<Rmx, R>&, float = 1)const;
+inline Matrix<U> row_corr(const Matrix_base<Rmx, R>&, float = 1)const;
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-Matrix<U> col_corr(const Matrix_base<Rmx, R>&, float = 1)const;
+inline Matrix<U> col_corr(const Matrix_base<Rmx, R>&, float = 1)const;
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-U cov(const Matrix_base<Rmx, R>&, float = 1)const;
+inline U cov(const Matrix_base<Rmx, R>&, float = 1)const;
 
 template<typename U = std::common_type_t<T, float>>
-Matrix<U> cov_matrix(float = 1)const;
+inline Matrix<U> cov_matrix(float = 1)const;
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-Matrix<U> row_cov(const Matrix_base<Rmx, R>&, float = 1)const;
+inline Matrix<U> row_cov(const Matrix_base<Rmx, R>&, float = 1)const;
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-Matrix<U> col_cov(const Matrix_base<Rmx, R>&, float = 1)const;
+inline Matrix<U> col_cov(const Matrix_base<Rmx, R>&, float = 1)const;
 
 //LINEAR
 template<typename R = T>
-requires (std::is_same_v<R, float> || std::is_same_v<R, double>)
+requires (std::is_same_v<Tmx, Matrix<T>> && (std::is_same_v<R, float> || std::is_same_v<R, double>))
 Matrix<T> matmul(const Matrix<T>&)const;
+
+
 
 template<typename Rmx, typename R>
 Matrix<float> matmul(const Matrix_base<Rmx, R>&)const;
@@ -504,12 +533,12 @@ U cosine_dist(const Matrix_base<Rmx, R>&)const;
 //NORMS & SCALES
 template<typename R, typename U>
 Tmx& min_max(R = 0, U = 1);
-Tmx& z_scores(float = 1);
+Tmx& z_scores(double = 1);
 Tmx& robust_scale(float = 0.2, float = 0.8);
-Tmx& robust_z(float = 0.2, float = 0.8, float = 1);
-Tmx& batch_norm(float = 1);
-Tmx& layer_norm(float = 1);
-Tmx& group_norm(long long, float = 1);
+Tmx& robust_z(float = 0.2, float = 0.8, double = 1);
+Tmx& batch_norm(double = 1);
+Tmx& layer_norm(double= 1);
+Tmx& group_norm(long long, double = 1);
 
 
 //CLIPS AND EXHAUST
@@ -525,6 +554,7 @@ Tmx& exhaust_Q(float = 0.1, float = 0.9, float = 1);
 
 //SPECIAL
 Tmx& abs();
+Tmx& negative(); //TODO: define this
 Tmx& log();
 Tmx& exp();
 
@@ -565,6 +595,23 @@ Tmx& root(const R&);
 template<typename Rmx, typename R>
 Tmx& root(const Matrix_base<Rmx, R>&);
 
+/**
+* @brief softmax function turns every score into propability function.
+* every value between 0-1
+*/
+Tmx& softmax();
+
+/**
+* @brief relu with chosen multiplier eg 0, 0.01 etc
+*/
+Tmx& relu(double multiplier = 0);
+
+template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
+U cross_entropy_loss(const Matrix_base<Rmx, R>& hot_encoded)const;
+
+
+
+
 //CHARTING FEATURES
 void information()const;
 Tmx& map()const;
@@ -581,7 +628,7 @@ Tmx& chart_yx()const;
 *  @attention LEVEL 3
 */
 template<typename R = std::common_type_t<float, T>, typename Function, typename ...Args>
-Matrix<R> row_scalar_operation(Function function, Args ...arguments)const;
+inline Matrix<R> row_scalar_operation(Function function, Args ...arguments)const;
 
 /**
 *  @brief Apply function per col that returns scalar, that is saved to and returns a Matrix of (1, cols)
@@ -589,21 +636,21 @@ Matrix<R> row_scalar_operation(Function function, Args ...arguments)const;
 *  @attention LEVEL 3
 */
 template<typename R = std::common_type_t<float, T>, typename Function, typename ...Args>
-Matrix<R> col_scalar_operation(Function function, Args ...arguments)const;
+inline Matrix<R> col_scalar_operation(Function function, Args ...arguments)const;
 
 /**
 *  @brief Apply function per row that in place edits the values
 *  @attention LEVEL 3
 */
 template<typename Function, typename ...Args>
-Tmx& row_direct_operation(Function function, Args ...arguments);
+inline Tmx& row_direct_operation(Function function, Args ...arguments);
 
 /**
 *  @brief Apply operation per col that in place edits the values
 *  @attention LEVEL 3
 */
 template<typename Function, typename ...Args>
-Tmx& col_direct_operation(Function function, Args ...arguments);
+inline Tmx& col_direct_operation(Function function, Args ...arguments);
 
 
 /**
@@ -611,45 +658,55 @@ Tmx& col_direct_operation(Function function, Args ...arguments);
 *  @attention LEVEL 3
 */
 template<typename Function, typename ...Args>
-const Mask_view<T> row_ref_operation(Function function, Args ...arguments)const;
+inline const Mask_view<T> row_ref_operation(Function function, Args ...arguments)const;
 
 /**
 *  Apply function per col that returns ref to scalar, that is saved to and returns const Mask_view of (1, cols)
 *  @attention LEVEL 3
 */
 template<typename Function, typename ...Args>
-const Mask_view<T> col_ref_operation(Function function, Args ...arguments)const;
+inline const Mask_view<T> col_ref_operation(Function function, Args ...arguments)const;
 
 /**
 * Apply function per row that returns ref to scalar, that is saved to and returns Mask_view of (rows, 1)
 * @attention LEVEL 3
 */
 template<typename Function, typename ...Args>
-Mask_view<T> row_ref_operation(Function function, Args ...arguments);
+inline Mask_view<T> row_ref_operation(Function function, Args ...arguments);
 
 /**
 *  Apply function per col that returns ref to scalar, that is saved to and returns Mask_view of (1, cols)
 *  @attention LEVEL 3
 */
 template<typename Function, typename ...Args>
-Mask_view<T> col_ref_operation(Function function, Args ...arguments);
+inline Mask_view<T> col_ref_operation(Function function, Args ...arguments);
 
 
 /**
 * Apply a calculation on rolling rows
 *  @attention LEVEL 3
+* if true uses openmp to parellize iterating
 */
 template<typename Function, typename ...Args>
-Tmx& apply_rolling(long long trail, Function function, Args ...arguments);
+inline Tmx& apply_rolling(long long trail, bool use_openmp, Function function, Args ...arguments);
+
+/**
+* Apply a calculation on rolling rows
+*  @attention LEVEL 3
+* if true uses openmp to parellize iterating
+* returns (mx,r, first_iter? (bool)) to every function
+*/
+template<typename Function, typename ...Args>
+inline Tmx& apply_rolling_echo(long long trail, bool use_openmp, Function function, Args ...arguments);
 
 //premade
+Tmx& rolling_sum(long long sum = 1);
 Tmx& rolling_mean(long long trail = 1);
-Tmx& rolling_std(long long trail = 1, float degree = 1);
-Tmx& rolling_var(long long trail = 1, float degree = 1);
+Tmx& rolling_std(long long trail = 1, double degree = 1);
+Tmx& rolling_var(long long trail = 1, double degree = 1);
 Tmx& rolling_median(long long trail = 1);
 Tmx& rolling_min(long long trail = 1);
 Tmx& rolling_max(long long trail = 1);
-
 
 //ROLLING features and apply rolling
 

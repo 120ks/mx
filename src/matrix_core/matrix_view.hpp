@@ -1,6 +1,7 @@
 #pragma once
 
 #include "matrix.hpp"
+#include "flag_skeletons.hpp"
 
 namespace mach
 {
@@ -44,7 +45,7 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
         , matrix_id{matrix.matrix_id}
         , generation{matrix.get_gen()}
         {
-            quick_throw::throw_if_no_data(matrix, " binding view to empty data");
+            throw_if::no_data(matrix, "Matrix_view");
             row_slice.end = (row_slice.end <= 0) ? m_ptr->get_rows()+row_slice.end : row_slice.end; 
             col_slice.end = (col_slice.end <= 0) ? m_ptr->get_cols()+col_slice.end : col_slice.end; 
 
@@ -143,40 +144,40 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
 
         //SLICING
         inline Matrix_view<T> operator()(const Slice r_slice, const Slice c_slice){   
-            quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_slice_mismatch(*this, r_slice, c_slice);
+            throw_if::no_data(*this, "Matrix_view<T>::operator()");
+            throw_if::slice_mismatch(*this, r_slice, c_slice, "Matrix_view<T>::operator()");
             
             return{*this, row_slice+r_slice, col_slice+c_slice};
         }
 
         inline Matrix_view<T> operator()(const Slice r_slice){   
-            quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_slice_mismatch(*this, r_slice, Slice{}, "row slicing");
+            throw_if::no_data(*this, "Matrix_view<T>::operator(row)");
+            throw_if::slice_mismatch(*this, r_slice, Slice{}, "Matrix_view<T>::operator(row)");
             return {*this, row_slice+r_slice, col_slice};
         }
 
         inline Matrix_view<T> operator[](const Slice c_slice){   
-            quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_slice_mismatch(*this, Slice{}, c_slice, "col slicing");
+            throw_if::no_data(*this, "Matrix_view<T>::operator[col]");
+            throw_if::slice_mismatch(*this, Slice{}, c_slice, "Matrix_view<T>::operator[col]");
             return {*this, row_slice, col_slice+c_slice};
         }
 
         //CONST SLICING
         inline const Matrix_view<T> operator()(const Slice r_slice, const Slice c_slice)const{ 
-            quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_slice_mismatch(*this, r_slice, c_slice);
+            throw_if::no_data(*this, "Matrix_view<T>::operator()");
+            throw_if::slice_mismatch(*this, r_slice, c_slice, "Matrix_view<T>::operator()");
             return{*this, row_slice+r_slice, col_slice+c_slice};
         }
 
         inline const Matrix_view<T> operator()(const Slice r_slice)const{   
-            quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_slice_mismatch(*this, r_slice, Slice{}, "row slicing");
+            throw_if::no_data(*this, "Matrix_view<T>::operator(row)");
+            throw_if::slice_mismatch(*this, r_slice, Slice{}, "Matrix_view<T>::operator(row)");
             return {*this, row_slice+r_slice, col_slice};
         }
 
         inline const Matrix_view<T> operator[](const Slice c_slice)const{   
-            quick_throw::throw_if_no_data(*this);
-            quick_throw::throw_if_slice_mismatch(*this, Slice{}, c_slice, "row slicing");
+            throw_if::no_data(*this, "Matrix_view<T>::operator[col]");
+            throw_if::slice_mismatch(*this, Slice{}, c_slice, "Matrix_view<T>::operator[col]");
             return {*this, row_slice, col_slice+c_slice};
         }
 
@@ -221,7 +222,7 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
 
         Matrix_view& change_pointer(const Matrix<T> &matrix)
         {   
-            quick_throw::throw_if_no_data(matrix, "cant view a matrix with no data");
+            throw_if::no_data(matrix, "change_pointer");
             m_ptr = const_cast<Matrix<T>*>(&matrix);
             matrix_id = matrix.matrix_id;
             reset_view();

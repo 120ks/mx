@@ -43,6 +43,8 @@ if(CMAKE_CUDA_COMPILER AND CUDAToolkit_FOUND)
         src_gpu/Gmx.cu
         src_gpu/relu.cu
         src_gpu/memory_pool.cu
+        src_gpu/gmx_arithmetic_operators.cu
+        src_gpu/rolling.cu
         )
 
     target_link_libraries(matrix_lib PRIVATE CUDA::cudart CUDA::cublas)

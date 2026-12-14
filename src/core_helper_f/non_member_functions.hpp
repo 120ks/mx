@@ -9,11 +9,9 @@
 #include <format>
 
 
-//TODO: Critical, make the new matrix be of the larger dims
 namespace mach
-{
+{   
     template<typename T> class Matrix;
-    
     template<typename Tmx, typename T, typename Rmx, typename R>
     auto operator+(const Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2)
     {   

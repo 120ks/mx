@@ -4,14 +4,71 @@
 #include <cstdio>
 #include "matrix_subtypes.hpp"
 #include <mutex>
+#include "matrix_exceptions.hpp"
 
-//for broadcasts
 #include <thrust/device_vector.h>
 #include <thrust/transform.h>
 #include <thrust/functional.h>
 
-namespace mach::gpu
+namespace mach
 {   
+
+    #define TILE_W 16
+    __global__ void broadcast_kernel(float* __restrict__ mx1, const float* __restrict__ mx2, 
+                                        int rows1, int rows2, int cols1, int cols2, const operation op){
+
+        int row = blockIdx.y * blockDim.y + threadIdx.y;
+        int col = blockIdx.x * blockDim.x + threadIdx.x;
+
+        if(row<rows1 && col<cols1){
+            int row2 = row % rows2;
+            int col2 = col % cols2;
+
+            auto& m1_val = mx1[row*cols1+col];
+            auto m2_val = mx2[row2*cols2 + col2];
+
+            switch(op){
+            case operation::add: m1_val += m2_val; break;
+
+            case operation::substract: m1_val -= m2_val; break;
+                
+            case operation::divide: 
+                m1_val = (m2_val == 0)? 0: m1_val / m2_val;
+                break;
+
+            case operation::multiply: m1_val *= m2_val; break;
+            }
+        }
+    }
+
+    __global__ void broadcast_scalar_kernel(float* __restrict__ mx1, const float val, 
+                                        int rows1, int cols1, const operation op){
+
+        int row = blockIdx.y * blockDim.y + threadIdx.y;
+        int col = blockIdx.x * blockDim.x + threadIdx.x;
+
+        if(row<rows1 && col<cols1){
+            auto& m1_val = mx1[row*cols1+col];
+
+            switch(op){
+            case operation::add: m1_val += val; break;
+            case operation::substract: m1_val -= val; break;
+            case operation::divide: 
+                m1_val = (val == 0)? 0: m1_val / val;
+                break;
+            case operation::multiply: m1_val *= val; break;
+            }
+        }
+    }
+
+    __global__ void sqrt_kernel(float* __restrict__ mx1, long long rows, long long cols){
+        auto idx = blockIdx.x * blockDim.x + threadIdx.x;
+        if(idx<rows*cols){
+            mx1[idx] = sqrtf(mx1[idx]);
+        }
+    }
+
+
     void cuda_broadcast(Gmx& mx1, const Gmx& mx2, const mach::operation op){
 
         auto rows1 = mx1.get_rows();
@@ -19,24 +76,41 @@ namespace mach::gpu
         auto rows2 = mx2.get_rows();
         auto cols2 = mx2.get_cols();
 
-        auto total = rows1*cols1;
+        throw_if::not_broadcastable(mx1, mx2, "cuda_broadcast");
 
-        if(rows1!=rows2 || cols1!=cols2){
-            throw std::invalid_argument("cuda_broadcast dims must match");
+        dim3 threads(TILE_W, TILE_W);
+        dim3 blocks((cols1 + threads.x-1)/threads.x,
+                    (rows1 + threads.y-1)/threads.y);
+
+        broadcast_kernel<<<blocks, threads>>>(mx1.data(), mx2.data(), rows1, rows2, cols1, cols2, op); //TODO: make use streamPerThread
+    }
+
+    void cuda_broadcast(Gmx& mx1, float val, const mach::operation op){
+
+        auto rows1 = mx1.get_rows();
+        auto cols1 = mx1.get_cols();
+        throw_if::empty(mx1, "cuda_broadcast(val)");
+        if(op==operation::divide && val == 0){
+            throw std::runtime_error("division by 0 in scalar cuda broadcast");
         }
-        thrust::device_ptr<float> d_mx1 = thrust::device_pointer_cast(mx1.data());
-        const thrust::device_ptr<const float> d_mx2 = thrust::device_pointer_cast(mx2.data());
 
-        auto policy = thrust::cuda::par.on(cudaStreamPerThread);
+        dim3 threads(TILE_W, TILE_W);
+        dim3 blocks((cols1 + threads.x-1)/threads.x,
+                    (rows1 + threads.y-1)/threads.y);
 
-        switch(op){
-            case operation::add: thrust::transform(policy, d_mx1, d_mx1 + total, d_mx2, d_mx1, thrust::plus<float>()); break;
+        broadcast_scalar_kernel<<<blocks, threads>>>(mx1.data(), val, rows1, cols1, op);
+    }
 
-            case operation::substract: thrust::transform(policy, d_mx1, d_mx1 + total, d_mx2, d_mx1, thrust::minus<float>()); break;
-                
-            case operation::divide: thrust::transform(policy, d_mx1, d_mx1 + total, d_mx2, d_mx1, thrust::divides<float>()); break;
+    void cuda_sqrt(Gmx& gmx){
+        memory_pool();
+        auto rows = gmx.get_rows();
+        auto cols = gmx.get_cols();
 
-            case operation::multiply: thrust::transform(policy, d_mx1, d_mx1 + total, d_mx2, d_mx1, thrust::multiplies<float>()); break;
-        }
+        auto threads = 256;
+        auto blocks = (rows*cols + threads-1)/threads;
+        sqrt_kernel<<<blocks, threads, 0, cudaStreamPerThread>>>(gmx.data(), rows, cols);
+    }
+    void cuda_power(Gmx&, int power){
+        //TODO: define this
     }
 }

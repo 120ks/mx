@@ -13,7 +13,7 @@ namespace mach
     template<typename Tmx, typename T>
     template<typename R>
     const T& Matrix_base<Tmx, T>::closest(const R value)const{
-        quick_throw::throw_if_empty_matrix(*this);
+        throw_if::empty(*this, "closest");
         auto rows = this->get_rows();
         auto cols = this->get_cols();
         const Matrix_base<Tmx, T>& mx = *this;
@@ -86,7 +86,7 @@ namespace mach
     //MIN AND MAX
     template<typename Tmx, typename T>
     const T& Matrix_base<Tmx, T>::min()const{
-        quick_throw::throw_if_empty_matrix(*this);
+        throw_if::empty(*this);
         const Matrix_base<Tmx, T>& mx = *this;
         const T* min_val = &mx(0, 0);
         auto rows = this->get_rows();
@@ -104,7 +104,7 @@ namespace mach
 
     template<typename Tmx, typename T>
     const T& Matrix_base<Tmx, T>::max()const{
-        quick_throw::throw_if_empty_matrix(*this);
+        throw_if::empty(*this);
         const Matrix_base<Tmx, T>& mx = *this;
         const T* max_val = &mx(0, 0);
         auto rows = this->get_rows();
