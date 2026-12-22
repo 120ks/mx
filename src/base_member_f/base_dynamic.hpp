@@ -9,7 +9,7 @@
  * these functions must only use core functions under level 2 (derivation members) to avoid circular dependency
  * LEVEL 3 functions
  */
-namespace mach{
+namespace mach::mx{
 
         template<typename Tmx, typename T>
         template<typename R, typename Function, typename ...Args>

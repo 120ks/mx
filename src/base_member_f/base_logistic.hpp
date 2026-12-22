@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {   
 
 
@@ -31,18 +31,21 @@ namespace mach
     Tmx& Matrix_base<Tmx, T>::reverse_rows(){
         auto rows = this->get_rows();
         auto copy_mx = this->copy();
-        for(long long row{} ; row < rows ; row++){
+
+        #pragma omp parallel for
+        for(long long row = 0 ; row < rows ; row++){
             this->rows_at(row) = copy_mx.rows_at(-row-1);
         }
         return static_cast<Tmx&>(*this);
     }
 
-
     template<typename Tmx, typename T>
     Tmx& Matrix_base<Tmx, T>::reverse_cols(){
         auto cols = this->get_cols();
         auto copy_mx = this->copy();
-        for(long long col{} ; col < cols ; col++){
+
+        #pragma omp parallel for
+        for(long long col = 0 ; col < cols ; col++){
             this->cols_at(col) = copy_mx.cols_at(-col-1);
         }
         return static_cast<Tmx&>(*this);

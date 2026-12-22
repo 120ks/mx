@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {   
     //normalization and scaling
 
@@ -59,16 +59,16 @@ namespace mach
     }
 
     template<typename Tmx, typename T>
-    Tmx& Matrix_base<Tmx, T>::row_norm(double degree){
+    Tmx& Matrix_base<Tmx, T>::row_norm(double degree){ //TODO: fix this to use degree also col norm
         auto means = this->row_mean();
-        auto sd = this->row_std();
+        auto sd = this->row_std(degree);
         (*this -= means) /= sd;
         return static_cast<Tmx&>(*this);
     }
     template<typename Tmx, typename T>
     Tmx& Matrix_base<Tmx, T>::col_norm(double degree){
         auto means = this->col_mean();
-        auto sd = this->col_std();
+        auto sd = this->col_std(degree);
         (*this -= means) /= sd;
         return static_cast<Tmx&>(*this);
     }

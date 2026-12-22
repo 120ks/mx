@@ -13,10 +13,12 @@
 #include "broadcast.hpp"
 #include "flag_skeletons.hpp"
 
+#include "gmx.hpp"
 
 
 
-namespace mach
+
+namespace mach::mx
 {   
 
     template <typename T>
@@ -36,7 +38,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
     friend class Matrix_base;
 
     private:
-        mach::array<T> matrix{};
+        mach::mx::array<T> matrix{};
         long long rows{};
         long long cols{};
         const long long matrix_id{lifetime_table::get_new_id()};
@@ -62,14 +64,26 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         }
 
         #ifdef USE_CUDA
-        Matrix(const Gmx& bmx)
-        : rows{bmx.get_rows()}
-        , cols{bmx.get_cols()}
-        {   
-            throw_if::no_data(bmx);
-            matrix.resize(rows*cols);
-            *this = bmx;
-        }  
+            /**
+             * @brief create a matrix by copying Gmx
+             */
+            Matrix(const Gmx& gmx)
+            : rows{gmx.get_rows()}
+            , cols{gmx.get_cols()}
+            {   
+                matrix.resize(rows*cols);
+                *this = gmx;
+            }  
+            
+            Gmx G()const{
+                return *this;
+            }
+
+            Matrix<float>& operator=(const Gmx& gmx){
+            *this = gmx.X();
+            return *this;
+        }
+
         #endif
 //
 //CONSTRUCTORS
@@ -88,9 +102,6 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         {
             throw_if::no_data(other, "Matrix");
         }  
-
-        
-
         Matrix(Matrix<T> &&other)
         : matrix{std::move(other.matrix)}
         , rows{other.rows}
@@ -109,7 +120,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         {   
             throw_if::no_data(mxb1, "Matrix");
             matrix.resize(rows*cols);
-            broadcast(*this, mxb1, operation::equal);
+            broadcast(*this, mxb1, operation::EQUAL);
         }
 
         Matrix(const std::string &path)
@@ -198,7 +209,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
             return Matrix<T>{*this};
         }
 
-        inline operator bool() const{
+        inline explicit operator bool() const{
             return lifetime_table::check_id(matrix_id);
         }
 
@@ -233,7 +244,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         requires (std::is_same_v<U, bool>)
         Matrix<bool> operator!()const{   
             Matrix<bool> mask{*this};
-            for(auto& val : mask.matrix){
+            for(bool& val : mask){
                 val = !val;
             }
             return mask;
@@ -316,28 +327,23 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         }
 
         Matrix<T>& transpose(){
-            #ifdef USE_CUDA
-                this->A() = this->G().transpose();
-                return *this;
-            #else
-                auto* begin = this->begin();
-                auto rows = this->get_rows();
-                auto cols = this->get_cols(); 
-                Matrix<T> mx_tp{cols, rows, 0};
-                auto* begin_T = mx_tp.begin(); 
-                #pragma omp parallel for collapse(2) schedule(static)
-                for(long long row = 0 ; row<rows ; row++){
-                    for(long long col = 0 ; col<cols ; col++){
-                        begin_T[col*rows+row]= begin[row*cols+col];
-                    }
+            auto* begin = this->begin();
+            auto rows = this->get_rows();
+            auto cols = this->get_cols(); 
+            Matrix<T> mx_tp{cols, rows, 0};
+            auto* begin_T = mx_tp.begin(); 
+            #pragma omp parallel for collapse(2) schedule(static)
+            for(long long row = 0 ; row<rows ; row++){
+                for(long long col = 0 ; col<cols ; col++){
+                    begin_T[col*rows+row]= begin[row*cols+col];
                 }
-                this->A() = mx_tp;
-                return *this;
-            #endif
+            }
+            this->A() = mx_tp;
+            return *this;
         }
     };
 }
-namespace mach
+namespace mach::mx
 {
     template <typename T>
     struct is_matrix : std::false_type {};

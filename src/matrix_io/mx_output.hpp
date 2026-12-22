@@ -1,7 +1,7 @@
 #pragma once
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {
     template<typename T>
     Matrix<T>& Matrix<T>::to_csv(const std::string &path, const std::vector<std::string>& header, char delimeter){

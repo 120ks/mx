@@ -3,7 +3,7 @@
 #include "non_member_functions.hpp"
 #include <cmath>
 
-namespace mach
+namespace mach::mx
 {   
     template<typename T>
     using common_t = std::common_type_t<T, float>;

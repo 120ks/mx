@@ -9,7 +9,7 @@
 #include <format>
 
 
-namespace mach
+namespace mach::mx
 {   
     template<typename T> class Matrix;
     template<typename Tmx, typename T, typename Rmx, typename R>
@@ -91,73 +91,74 @@ namespace mach
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator>(const Matrix_base<Tmx, T> &mxb1, const R val)
     {   
-        return  mach::make_mask(mxb1, condition::over, val);
+        return  mach::make_mask(mxb1, condition::OVER, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator<(const Matrix_base<Tmx, T> &mxb1, const R val)
     {  
-        return mach::make_mask(mxb1, condition::under, val);
+        return mach::make_mask(mxb1, condition::UNDER, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator>=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return mach::make_mask(mxb1, condition::over_or, val);
+        return mach::make_mask(mxb1, condition::OVER_OR, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator<=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return mach::make_mask(mxb1, condition::under_or, val);
+        return mach::make_mask(mxb1, condition::UNDER_OR, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator==(const Matrix_base<Tmx, T> &mxb1, const R val)
     {   
-        return mach::make_mask(mxb1, condition::is, val);
+        return mach::make_mask(mxb1, condition::IS, val);
     }
 
     template<typename Tmx, typename T, typename R>
     Matrix<bool> operator!=(const Matrix_base<Tmx, T> &mxb1, const R val)
     {
-        return mach::make_mask(mxb1, condition::is_not, val);
+        return mach::make_mask(mxb1, condition::IS_NOT, val);
     }
 
-    Matrix<bool> operator&&(const Matrix<bool> &mask1, const Matrix<bool>&mask2)
+    inline Matrix<bool> operator&&(const Matrix<bool> &mask1, const Matrix<bool> &mask2)
     {
+
         auto rows1{mask1.get_rows()};
         auto cols1{mask1.get_cols()};
         auto rows2{mask2.get_rows()};
         auto cols2{mask2.get_cols()};
 
-        Matrix<bool> mask3{rows1, cols1, false};
-        
-        assert(rows1 == rows2 && "row_mismatch");
-        assert(cols1 == cols2 && "col_mismatch");
+        throw_if::not_same_dims(mask1, mask2);
+        throw_if::no_data(mask1);
+        throw_if::no_data(mask2);
 
-        for(long long r{} ; r < rows1 ; r++){
-            for(long long c{} ; c<cols1 ; c++){
+        Matrix<bool> mask3{rows1, cols1, false};
+        for(long long r = 0 ; r < rows1 ; r++){
+            for(long long c = 0 ; c<cols1 ; c++){
                 mask3(r, c) = (mask1(r, c) && mask2(r, c));
             }
         }
         return mask3;
     }
 
-    Matrix<bool> operator||(const Matrix<bool> &mask1, const Matrix<bool> &mask2)
+    inline Matrix<bool> operator||(const Matrix<bool> &mask1, const Matrix<bool> &mask2)
     {
         auto rows1{mask1.get_rows()};
         auto cols1{mask1.get_cols()};
         auto rows2{mask2.get_rows()};
         auto cols2{mask2.get_cols()};
 
-        Matrix<bool> mask3{rows1, cols1, false};
-        
-        assert(rows1 == rows2 && "row_mismatch");
-        assert(cols1 == cols2 && "col_mismatch");
+        throw_if::not_same_dims(mask1, mask2);
+        throw_if::no_data(mask1);
+        throw_if::no_data(mask2);
 
-        for(long long r{} ; r < rows1 ; r++){
-            for(long long c{} ; c<cols1 ; c++){
+        Matrix<bool> mask3{rows1, cols1, false};
+        for(long long r = 0 ; r < rows1 ; r++){
+            for(long long c = 0 ; c<cols1 ; c++){
                 mask3(r, c) = (mask1(r, c) || mask2(r, c));
             }
         }
@@ -172,11 +173,12 @@ namespace mach
 
         if(rows == 0 || cols == 0){
             os<<"[]\n";
+            return os;
         }
 
-        for(long long row{} ; row<rows ; row++){
+        for(long long row = 0 ; row<rows ; row++){
             os<<"[ ";
-            for(long long col{} ; col<cols ; col++){
+            for(long long col = 0 ; col<cols ; col++){
                 auto val = static_cast<float>(mxb1(row, col));
                 auto fs = std::format("{}", static_cast<float>(mxb1(row, col)));
                 

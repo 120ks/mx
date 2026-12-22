@@ -2,7 +2,7 @@
 #include "matrix_exceptions.hpp"
 #include "matrix_base.hpp"
 
-namespace mach
+namespace mach::mx
 {
     template<typename MX1, typename MX2>
     auto& mx_max(const MX1& mx1, const MX2& mx2){

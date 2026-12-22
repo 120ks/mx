@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {   
     //focused on a degree more compilated statistics, covariance, correlation
 
@@ -21,6 +21,7 @@ namespace mach
         U covar = this->cov(mxb2, degree);
         return covar / (this->std(degree) * mxb2.std(degree));
     }
+    
     template<typename Tmx, typename T>
     template<typename Rmx, typename R, typename U>
     Matrix<U> Matrix_base<Tmx, T>::row_corr(const Matrix_base<Rmx, R>& mxb2, float degree)const{

@@ -1,16 +1,16 @@
-
-#include "mach_gpu.hpp"
+#ifdef USE_CUDA
 #include <cuda_runtime.h>
 #include <cstdio>
 #include <mutex>
 #include "benchmark.hpp"
 #include "iostream"
+#include "gmx_def.hpp"
 
 
-namespace mach
+namespace mach::mx
 {
-    
     #define TILE_W 16
+    void memory_pool();
 
     __global__ void transpose_kernel(float* __restrict__ mx1_out, const float* __restrict__ mx1_in, int rows, int cols){
         int in_row = blockIdx.y*blockDim.y + threadIdx.y;
@@ -52,7 +52,9 @@ namespace mach
         transpose_kernel<<<blocks, threads, 0, cudaStreamPerThread>>>(d_mxT, d_mx, rows, cols);
         mx.m_rows = cols;
         mx.m_cols = rows;
+        //new gen from gmx.transpose()
         std::swap(mx.m_data, d_mxT);
         cudaFreeAsync(d_mxT, cudaStreamPerThread);
     }
 } // namespace mach::gpu
+#endif //USE_CUDA

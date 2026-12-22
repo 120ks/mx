@@ -1,7 +1,7 @@
 #pragma once
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {   
     Tmx& forward_fill();
     Tmx& backward_fill();

@@ -5,11 +5,10 @@
 #include <algorithm>
 #include <functional>
 #include <cstring>
-#include "micros_ps.hpp"
-#include "micros_pd.hpp"
+#include "micros.hpp"
 #include "helper.hpp"
 
-namespace mach
+namespace mach::mx
 {   
 
     /**
@@ -60,13 +59,8 @@ namespace mach
         return {std::move(mxb1)};
     }
 }
-//
-//BROADCAST
-//
 
-
-
-namespace mach
+namespace mach::mx
 {   
     template<typename T, typename R>
     inline void direct_broadcast(T* __restrict begin1, T* __restrict end1, const R* __restrict begin2, const operation op){ 
@@ -74,14 +68,14 @@ namespace mach
         auto length = static_cast<long long>(end1-begin1);
         
         switch(op){
-        case(operation::add): std::transform(begin1, end1, begin2, begin1, std::plus<>{}); return;
-        case(operation::substract): std::transform(begin1, end1, begin2, begin1, std::minus<>{}); return;
-        case(operation::multiply): std::transform(begin1, end1, begin2, begin1, std::multiplies<>{}); return;
-        case(operation::divide):
+        case(operation::ADD): std::transform(begin1, end1, begin2, begin1, std::plus<>{}); return;
+        case(operation::SUBTRACT): std::transform(begin1, end1, begin2, begin1, std::minus<>{}); return;
+        case(operation::MULTIPLY): std::transform(begin1, end1, begin2, begin1, std::multiplies<>{}); return;
+        case(operation::DIVIDE):
             std::transform(begin1, end1, begin2, begin1, [](const T& a, const T& b) {
                 return (b == 0) ? std::numeric_limits<T>::quiet_NaN() : (a / b);});
 
-        case(operation::equal): std::copy(begin2, begin2 + length, begin1); return;
+        case(operation::EQUAL): std::copy(begin2, begin2 + length, begin1); return;
         }
     }
 
@@ -89,16 +83,16 @@ namespace mach
     requires (!std::is_pointer_v<R>)
     inline void direct_broadcast(T* __restrict begin1, T* __restrict end1, const R val, const operation op){
         const T value = static_cast<T>(val);
-        if(val == 0 && op == operation::divide){
-            throw std::runtime_error("division by 0 on full mx / 0");
+        if(val == 0 && op == operation::DIVIDE){
+            throw std::runtime_error("division by 0 on full mx / 0. this sets the full array to nan");
         }
         
         switch(op){
-        case(operation::add): std::transform(begin1, end1, begin1, [val](T x){return x + val;}); return;
-        case(operation::substract): std::transform(begin1, end1, begin1, [val](T x){return x - val;}); return;
-        case(operation::multiply): std::transform(begin1, end1, begin1, [val](T x){return x * val;}); return;
-        case(operation::divide): std::transform(begin1, end1, begin1, [val](T x){return x / val;}); return;
-        case(operation::equal): std::fill(begin1, end1, static_cast<T>(value)); return;
+        case(operation::ADD): std::transform(begin1, end1, begin1, [val](T x){return x + val;}); return;
+        case(operation::SUBTRACT): std::transform(begin1, end1, begin1, [val](T x){return x - val;}); return;
+        case(operation::MULTIPLY): std::transform(begin1, end1, begin1, [val](T x){return x * val;}); return;
+        case(operation::DIVIDE): std::transform(begin1, end1, begin1, [val](T x){return x / val;}); return;
+        case(operation::EQUAL): std::fill(begin1, end1, static_cast<T>(value)); return;
         }
     }
 }
@@ -106,7 +100,7 @@ namespace mach
 //
 //BROADCAST OPERATIONS
 //
-namespace mach
+namespace mach::mx
 {    
     template<typename Tmx, typename T, typename Rmx, typename R>
     void tile_broadcast(Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2, const operation op)
@@ -133,11 +127,11 @@ namespace mach
                 T& m1 = mxb1(mx1_row, mx1_col);
                 const T m2 = static_cast<T>(mxb2(mx2_row, mx2_col));
                 switch(op){
-                case(operation::multiply)   : m1 *= m2;break;
-                case(operation::divide)     : m1 = ((m2 == 0)? std::numeric_limits<T>::quiet_NaN(): m1 / m2); break; //0 if int
-                case(operation::add)        : m1 += m2;break;
-                case(operation::substract)  : m1 -= m2;break;
-                case(operation::equal)      : m1 = m2;break;
+                case(operation::MULTIPLY)   : m1 *= m2;break;
+                case(operation::DIVIDE)     : m1 = ((m2 == 0)? std::numeric_limits<T>::quiet_NaN(): m1 / m2); break; //0 if int
+                case(operation::ADD)        : m1 += m2;break;
+                case(operation::SUBTRACT)  : m1 -= m2;break;
+                case(operation::EQUAL)      : m1 = m2;break;
                 }
             }
         }
@@ -150,7 +144,7 @@ namespace mach
     {   
         if((mxb1.get_rows() == 0) || (mxb1.get_cols() == 0)) {return;}
 
-        if(op == operation::divide){
+        if(op == operation::DIVIDE){
             if(val == 0) {
                 throw std::runtime_error("division by 0");
             }
@@ -165,11 +159,11 @@ namespace mach
             for(long long c = 0 ; c<max_col ; c++){
                 auto& m1 = mxb1(r, c);
                 switch(op){
-                case(operation::multiply)   : m1 *= value;break;
-                case(operation::divide)     : m1 /= value;break;
-                case(operation::add)        : m1 += value;break;
-                case(operation::substract)  : m1 -= value;break;
-                case(operation::equal)      : m1 = value;break;
+                case(operation::MULTIPLY)   : m1 *= value;break;
+                case(operation::DIVIDE)     : m1 /= value;break;
+                case(operation::ADD)        : m1 += value;break;
+                case(operation::SUBTRACT)  : m1 -= value;break;
+                case(operation::EQUAL)      : m1 = value;break;
                 }
             }
         }

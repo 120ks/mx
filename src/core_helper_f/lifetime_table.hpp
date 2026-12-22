@@ -1,16 +1,17 @@
 #pragma once
-#include "matrix_exceptions.hpp"
 #include <iostream>
 #include <map>
 #include <mutex>
-namespace mach
+namespace mach::mx
 {   
     class lifetime_table
     {   
         template<typename>
         friend class Matrix;
 
+        #ifdef USE_CUDA
         friend class Gmx;
+        #endif
 
         template<typename>
         friend class assign_flag;

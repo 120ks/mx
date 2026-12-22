@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {   
     //non linear transformation  
 
@@ -105,13 +105,13 @@ namespace mach
 
         this->rank();
         this->z_scores();
-        Matrix<double> e_mx{rows, cols, mach::E};
+        Matrix<double> e_mx{rows, cols, mach::mx::E};
         auto power_mx = this->power(2) /= 2;
         power_mx *= -1;
         e_mx.power(power_mx);
         (*this) = e_mx;
 
-        (*this) /= std::sqrt(2*mach::PI);
+        (*this) /= std::sqrt(2*mach::mx::PI);
         return static_cast<Tmx&>(*this);
     }
 }

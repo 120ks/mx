@@ -1,13 +1,13 @@
 #pragma once
 #include "non_member_functions.hpp"
 
-namespace mach
-{
+namespace mach::mx
+{   
     template<typename Tmx, typename T>
     template<typename R>
     requires std::is_same_v<R, bool>
-    Matrix<bool> Matrix_base<Tmx, T>::row_mask(bool logical_and)const{
-        if(logical_and){
+    Matrix<bool> Matrix_base<Tmx, T>::row_mask(logical logic)const{
+        if(logic == logical::AND){
             return this->copy_as<int>().row_sum() == this->get_cols();
         }
         return this->copy_as<int>().row_sum()>0;
@@ -16,8 +16,8 @@ namespace mach
     template<typename Tmx, typename T>
     template<typename R>
     requires std::is_same_v<R, bool>
-    Matrix<bool> Matrix_base<Tmx, T>::col_mask(bool logical_and)const{
-        if(logical_and){
+    Matrix<bool> Matrix_base<Tmx, T>::col_mask(logical logic)const{
+        if(logic == logical::AND){
             return this->copy_as<int>().col_sum() == this->get_rows();
         }
         return this->copy_as<int>().col_sum()>0;

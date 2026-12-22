@@ -1,16 +1,16 @@
 #pragma once
 
 #include "non_member_functions.hpp"
-#include "micros_ps.hpp"
-#include "micros_pd.hpp"
+#include "micros.hpp"
 #include <iostream>
 #include <algorithm>
 
 
 // Overload for float
-namespace mach{
+namespace mach::mx{
+    #ifdef __AVX__
     __attribute__((target("avx2,fma")))
-    void matmul_avx(const float* __restrict mx1, const float* __restrict mx2, float* __restrict mx3, int ks, int rows, int cols){
+    inline void matmul_avx(const float* __restrict mx1, const float* __restrict mx2, float* __restrict mx3, int rows, int cols, int ks){
         //MICRO sizes, row, col, k
         constexpr int ROW_M = 64; //keep divisible by 4, when calling ps 4x16
         constexpr int COL_M = 64; //KEEP divisible by 16
@@ -52,7 +52,7 @@ namespace mach{
                         int col = col_batch;
                         int local_col = col/16;
                         for(; col<=col_end-16 ; col += 16){
-                            mach::micro::prec1::matmul_ps_4x16(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*16)+k_batch*16], &mx3[row*cols + col], cols, ks, local_k);
+                            mach::micros::matmul_ps_4x16(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*16)+k_batch*16], &mx3[row*cols + col], cols, ks, local_k);
                             local_col++;
                         }
                         //cols remainer
@@ -79,7 +79,7 @@ namespace mach{
         }
     }
     __attribute__((target("avx,fma")))
-    void matmul_avx(const double* __restrict mx1, const double* __restrict mx2, double* __restrict mx3, int ks, int rows, int cols){
+    inline void matmul_avx(const double* __restrict mx1, const double* __restrict mx2, double* __restrict mx3, int rows, int cols, int ks){
         constexpr int ROW_M = 32; //keep div by 4
         constexpr int COL_M = 32; //KEEP div by 8
         constexpr int K_M = 32; //adjustable
@@ -118,7 +118,7 @@ namespace mach{
                         int col = col_batch;
                         int local_col = col/8;
                         for(; col<=col_end-8 ; col += 8){
-                            mach::micro::prec2::matmul_pd_4x8(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*8)+k_batch*8], &mx3[row*cols + col], cols, ks, local_k);
+                            mach::micros::matmul_pd_4x8(&mx1[row*ks+k_batch], &mx2p[local_col*(ks*8)+k_batch*8], &mx3[row*cols + col], cols, ks, local_k);
                             local_col++;
                         }
                         //cols remainer
@@ -143,11 +143,11 @@ namespace mach{
             }
         }
     }
+    #endif
 
     //needs to be checked
     template<typename T>
-    requires (std::is_same_v<T, float> || std::is_same_v<T, double>)
-    void matmul_scalar(const T* __restrict mx1, const T* __restrict mx2, T* __restrict mx3, int ks, int rows, int cols){
+    inline void matmul_scalar(const T* __restrict mx1, const T* __restrict mx2, T* __restrict mx3, int rows, int cols, int ks){
         constexpr int ROW_M = 32;
         constexpr int COL_M = 128; //KEEP divisible by 16
         constexpr int K_M = 128; //adjustable
@@ -176,6 +176,38 @@ namespace mach{
             }
         }
     }
+
+    template<typename T>
+    inline void matmul(const Matrix<T>& mx1, const Matrix<T>& mx2, Matrix<T>& mx3){
+        auto rows1 = mx1.get_rows();
+        auto cols1 = mx1.get_cols();
+        auto rows2 = mx2.get_rows();
+        auto cols2 = mx2.get_cols();
+
+        throw_if::not_matmul(mx1, mx2, "matmul cpu");
+        if(mx3.get_rows() != rows1 || mx3.get_cols() != cols2){
+            throw std::invalid_argument("matmul cpu, mx1.rows / mx2.cols != mx3.dims");
+        }
+        /**
+         * compile with avx / march=native
+        */
+        #ifdef __AVX__
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double>){
+                matmul_avx(mx1.begin(), mx2.begin(), mx3.begin(), rows1, cols2, rows2);
+                return;
+            }
+        #endif
+        matmul_scalar(mx1.begin(), mx2.begin(), mx3.begin(), rows1, cols2, rows2);
+        return;
+    }
+    template<typename T>
+    inline Matrix<T> matmul(const Matrix<T>& mx1, const Matrix<T>& mx2){
+        Matrix<T> mx3{mx1.get_rows(), mx2.get_cols(), 0};
+        matmul(mx1, mx2, mx3);
+        return mx3;
+    }
+
+
 }//namespace
 
 

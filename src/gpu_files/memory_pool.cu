@@ -1,12 +1,12 @@
+#ifdef USE_CUDA
 #include <cuda_runtime.h>
 #include <iostream>
 #include <cstdint>    
-#include "gmx_copy.hpp"
 #include <iostream>
 #include <mutex>
 #include <thread>
 
-namespace mach{
+namespace mach::mx{
 
     static std::once_flag memory_pool_flag;
     void check_cuda(cudaError_t err, const char* msg);
@@ -37,3 +37,4 @@ namespace mach{
         std::call_once(memory_pool_flag, init_memory_pool);
     }
 }
+#endif

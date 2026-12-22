@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {   
     //BASIC MATH OPERATIONS (NON ARITHMETIC)
     template<typename Tmx, typename T>

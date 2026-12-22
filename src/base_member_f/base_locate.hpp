@@ -8,7 +8,7 @@
  * LEVEL 6 functions
  */
 
-namespace mach
+namespace mach::mx
 {   
     template<typename Tmx, typename T>
     template<typename R>
@@ -64,23 +64,6 @@ namespace mach
     template<typename R>
     Mask_view<T> Matrix_base<Tmx, T>::col_closest(const R value){
         return std::as_const(*this).col_closest();
-    }
-
-
-    template<typename Tmx, typename T>
-    template<typename R>
-    long long Matrix_base<Tmx, T>::find(const R value)const{ //NOTE this is mostly used as a helper as it returns abs index not col/row wise
-        auto rows = this->get_rows();
-        auto cols = this->get_cols();
-        const auto& mx  = *this;
-        for(long long row{} ; row < rows; row++){
-            for(long long col{} ; col < cols ; col++){
-                if(mx(row, col) == value){
-                    return row*cols + col;
-                }
-            }
-        }
-        return -1;
     }
 
     //MIN AND MAX
@@ -175,5 +158,59 @@ namespace mach
     template<typename Tmx, typename T>
     Mask_view<T> Matrix_base<Tmx, T>::col_max(){
         return std::as_const(*this).col_max();
+    }
+
+    template<typename Tmx, typename T>
+    template<typename R>
+    std::pair<long long, long long> Matrix_base<Tmx, T>::find_index(const R value)const{
+        auto rows = this->get_rows();
+        auto cols = this->get_cols();
+        const auto& mx  = *this;
+        for(long long row = 0 ; row < rows; row++){
+            for(long long col = 0 ; col < cols ; col++){
+                if(mx(row, col) == value){
+                    return {row, col};
+                }
+            }
+        }
+        return {rows, cols};
+    }
+    template<typename Tmx, typename T>
+    inline std::pair<long long, long long> Matrix_base<Tmx, T>::argmax_index()const{
+        auto rows = this->get_rows();
+        auto cols = this->get_cols();
+        const auto& mx  = *this;
+        //TODO: make a check for empty mx
+        T value = mx(0, 0);
+        std::pair<long long, long long> idx(0,0);
+        for(long long row = 0 ; row < rows; row++){
+            for(long long col = 0 ; col < cols ; col++){
+                if(mx(row, col) > value || std::isnan(value)){
+                    value = mx(row, col);
+                    idx.first = row;
+                    idx.second = col;
+                }
+            }
+        }
+        return idx;
+    }
+    template<typename Tmx, typename T>
+    inline std::pair<long long, long long> Matrix_base<Tmx, T>::argmin_index()const{
+        auto rows = this->get_rows();
+        auto cols = this->get_cols();
+        const auto& mx  = *this;
+        //TODO: make a check for empty mx
+        T value = mx(0, 0);
+        std::pair<long long, long long> idx(0,0);
+        for(long long row = 0 ; row < rows; row++){
+            for(long long col = 0 ; col < cols ; col++){
+                if(mx(row, col) < value || std::isnan(value)){
+                    value = mx(row, col);
+                    idx.first = row;
+                    idx.second = col;
+                }
+            }
+        }
+        return idx;
     }
 }

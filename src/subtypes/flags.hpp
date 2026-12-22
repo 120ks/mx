@@ -5,19 +5,17 @@
 //
 //MASK FLAG COMPARISON OPERATORS
 //
-namespace mach
+namespace mach::mx
 {
 
 
     template<typename Tmx, typename T, typename Rmx, typename R>
-    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const condition condition, const Matrix_base<Rmx, R> &other){
+    mach::mx::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const condition condition, const Matrix_base<Rmx, R> &other){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
 
-        mach::array<T*> p_arr{};
+        mach::mx::array<T*> p_arr{};
         p_arr.reserve(rows*cols);
-
-        //TODO: make this into a single iteration no multiple lambdas
 
         auto over = [&]() -> void {
             for(long long row{} ; row < rows ; row++){
@@ -73,15 +71,14 @@ namespace mach
                 }
             }
         };
-        
         switch(condition)
         {   
-        case(condition::over):      over(); break;
-        case(condition::over_or):   over_or(); break;
-        case(condition::under):     under(); break;
-        case(condition::under_or):  under_or(); break;
-        case(condition::is) :       is(); break;
-        case(condition::is_not):    is_not(); break;
+        case(condition::OVER): over(); break;
+        case(condition::OVER_OR): over_or(); break;
+        case(condition::UNDER): under(); break;
+        case(condition::UNDER_OR): under_or(); break;
+        case(condition::IS) : is(); break;
+        case(condition::IS_NOT): is_not(); break;
         }
         return p_arr;
     }
@@ -155,16 +152,15 @@ namespace mach
                 }
             }
         };
-        //TODO: change this to be in a single loop same for other
         switch(condition)
         {   
-        case(condition::over):      over(); break;
-        case(condition::over_or):   over_or(); break;
-        case(condition::under):     under(); break;
-        case(condition::under_or):  under_or(); break;
-        case(condition::is) :       is(); break;
-        case(condition::is_not):    is_not(); break;
-        case(condition::is_true):   is_true(); break;
+        case(condition::OVER): over(); break;
+        case(condition::OVER_OR): over_or(); break;
+        case(condition::UNDER): under(); break;
+        case(condition::UNDER_OR): under_or(); break;
+        case(condition::IS): is(); break;
+        case(condition::IS_NOT): is_not(); break;
+        case(condition::IS_TRUE): is_true(); break;
         }
         return p_arr;
     }  
@@ -194,155 +190,155 @@ namespace mach
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator>(mask_flag<Tmx, T> &&flag, const R &val){
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) > val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) > val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) > val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) > val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::over, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::OVER, val), flag.ptr->get_id()};
     }
 
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator<(mask_flag<Tmx, T> &&flag, const R &val){
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) < val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) < val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) < val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) < val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::under, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::UNDER, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator>=(mask_flag<Tmx, T> &&flag, const R &val){
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) >= val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) >= val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) >= val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) >= val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::over_or, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::OVER_OR, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator<=(mask_flag<Tmx, T> &&flag, const R &val){
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) <= val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) <= val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) <= val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) <= val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::under_or, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::UNDER_OR, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator==(mask_flag<Tmx, T> &&flag, const R &val){
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) == val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) == val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) == val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) == val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::is, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::IS, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     Mask_view<T> operator!=(mask_flag<Tmx, T> &&flag, const R &val){
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) != val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) != val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) != val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) != val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         } 
-        return {make_ptr_arr(*flag.ptr, condition::is_not, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::IS_NOT, val), flag.ptr->get_id()};
     }
 
     //CONST
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator>(const mask_flag<Tmx, T> &flag, const R &val){   
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) > val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) > val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) > val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) > val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::over, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::OVER, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator<(const mask_flag<Tmx, T> &flag, const R &val){   
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) < val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) < val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) < val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) < val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::over, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::UNDER, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator>=(const mask_flag<Tmx, T> &flag, const R &val){   
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) >= val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) >= val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) >= val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) >= val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::over, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::OVER_OR, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator<=(const mask_flag<Tmx, T> &flag, const R &val) {   
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) <= val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) <= val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) <= val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) <= val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::under_or, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::UNDER_OR, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator==(const mask_flag<Tmx, T> &flag, const R &val){   
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) == val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) == val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) == val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) == val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
-        return {make_ptr_arr(*flag.ptr, condition::is, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::IS, val), flag.ptr->get_id()};
     }
     template<typename Tmx, typename T, typename R>
     const Mask_view<T> operator!=(const mask_flag<Tmx, T> &flag, const R &val){   
         if(flag.row_mask){
-            auto mask = ((*flag.ptr) != val).row_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) != val).row_mask(flag.condition);
             return flag.ptr->operator[](mask);
         }
         else if(flag.col_mask){
-            auto mask = ((*flag.ptr) != val).col_mask(flag.logical_and);
+            auto mask = ((*flag.ptr) != val).col_mask(flag.condition);
             return flag.ptr->operator[](mask);
         } 
-        return {make_ptr_arr(*flag.ptr, condition::is_not, val), flag.ptr->get_id()};
+        return {make_ptr_arr(*flag.ptr, condition::IS_NOT, val), flag.ptr->get_id()};
     }
 }
 //
 //ASSIGN FLAG
 //
-namespace mach
+namespace mach::mx
 {
     template<typename T>
     template<typename Rmx, typename R>
@@ -367,24 +363,13 @@ namespace mach
         lifetime_table::new_generation(ptr->matrix_id);
         return *ptr;
     }
-
-    template<typename T>
-    Matrix<T>& assign_flag<T>::operator=(const mach::Gmx& gmx)
-    {
-        ptr->rows = gmx.get_rows();
-        ptr->cols = gmx.get_cols();
-        ptr->matrix.resize(ptr->rows * ptr->cols);
-        *ptr = gmx;
-        lifetime_table::new_generation(ptr->matrix_id);
-        return *ptr;
-    }
 }
 
 
 //
 //assign view
 //
-namespace mach
+namespace mach::mx
 {
     template<typename T>
     Matrix_view<T>& view_assign_flag<T>::operator=(Matrix_view<T> mxv1)
@@ -417,10 +402,6 @@ namespace mach
         std::swap(current.m_total_alloc, gmx.m_total_alloc);
         gmx.m_data = nullptr;
         return current;
-    }
-    template<typename Tmx, typename T>
-    Gmx& gmx_assign_flag::operator=(const Matrix_base<Tmx, T> &mxb){
-        return this->ptr->A() = mxb.G();
     }
 } // namespace mach
 #endif  

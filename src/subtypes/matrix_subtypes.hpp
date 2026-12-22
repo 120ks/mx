@@ -8,24 +8,39 @@
 //
 //enums and statics
 //
-namespace mach
+namespace mach::mx
 {
-    enum class operation
+    enum operation
     {
-        multiply,
-        divide,
-        add,
-        substract,
-        modulo,
-        equal,
-        power,
-        root
+        MULTIPLY,
+        DIVIDE,
+        ADD,
+        SUBTRACT,
+        EQUAL,
     };
     enum axis
     {
-        X, //0
-        Y //1
+        ROW,
+        COL //1
     };
+
+    enum logical{
+        AND,
+        OR
+    };
+
+    enum condition
+    {   
+        IS_TRUE, 
+        IS_FALSE,
+        UNDER,
+        OVER,
+        OVER_OR,
+        UNDER_OR,
+        IS,
+        IS_NOT
+    };
+
     static std::random_device random_device;
     static std::mt19937 generator(random_device());
 
@@ -33,24 +48,14 @@ namespace mach
     const static double E{2.7182818285};
 }
 
-namespace mach
+namespace mach::mx
 {
-    enum class condition
-    {   
-        is_true,
-        is_false,
-        under,
-        over,
-        over_or,
-        under_or,
-        is,
-        is_not
-    };
+    
 
     //for blaze mx linking
     static constexpr bool LINK = true;
 }
-namespace mach{
+namespace mach::mx{
     
     class Slice
     {   
@@ -79,13 +84,11 @@ namespace mach{
     using sl = Slice;
 }
 
-
-
 //
 //using for ease
 //
 
-namespace mach
+namespace mach::mx
 {
     template<typename T>
     class array

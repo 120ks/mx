@@ -3,7 +3,7 @@
 #include "matrix.hpp"
 #include "flag_skeletons.hpp"
 
-namespace mach
+namespace mach::mx
 {
 
 template<typename T>
@@ -105,7 +105,7 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
             return Matrix<R>{*this};
         }
 
-        operator bool() const{   
+        inline explicit operator bool() const{   
             auto current_gen {lifetime_table::get_gen(matrix_id)};
             return (current_gen == generation) && (current_gen>0);
         }
@@ -188,11 +188,11 @@ class Matrix_view : public Matrix_base<Matrix_view<T>, T>
 //      
         Matrix_view& operator=(const Matrix_view<T> &mxv)
         {
-            broadcast(*this, mxv, operation::equal);
+            broadcast(*this, mxv, operation::EQUAL);
             return *this;
         }
         Matrix_view& operator=(Matrix_view<T> &&mxv){
-            broadcast(*this, mxv, operation::equal);
+            broadcast(*this, mxv, operation::EQUAL);
             return *this;
         }
         using Matrix_base<Matrix_view<T>, T>::operator=;

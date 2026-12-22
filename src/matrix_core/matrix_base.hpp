@@ -6,10 +6,10 @@
 #include <type_traits>
 #include <functional>
 #include <utility>
-#include "gmx.hpp"
 #include "matrix_exceptions.hpp"
 
-namespace mach
+
+namespace mach::mx
 {   
     template<typename>
     class Matrix;
@@ -56,19 +56,24 @@ namespace mach
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx(row, col);
         }
+
+        inline T& operator()(const std::pair<long long, long long> &indexes){
+            return this->operator()(indexes.first, indexes.second);
+        }
+
+        inline const T& operator()(const std::pair<long long, long long> &indexes)const{
+            return this->operator()(indexes.first, indexes.second);
+        }
+
         //
         //ROWS AND COLS
         //
-        /**
-         * @attention LEVEL 2
-         */
+
         inline long long get_rows()const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx.get_rows();
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline long long get_cols()const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx.get_cols();
@@ -77,139 +82,96 @@ namespace mach
         //DATA MANAGEMENT
         //
 
-        /**
-         * @attention LEVEL 2
-         */
-        inline explicit operator bool()const{
-            const auto& mx = static_cast<const Tmx&>(*this);
-            return mx.operator bool();
+
+        inline bool check_id()const{
+            return lifetime_table::check_id(this->get_id()); //TODO: check if making this be bool or making other mx's be like this also
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline long long get_id()const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx.get_id();
         };
-        /**
-         * @attention LEVEL 2
-         */
+
         inline long long get_gen()const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx.get_gen();
         }
 
-        /**
-         * @attention LEVEL 2
-         */
         inline auto operator()(Slice row_slice, Slice col_slice){
             auto& mx = static_cast<Tmx&>(*this);
             return mx(row_slice, col_slice);
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline auto operator()(Slice row_slice){
             auto& mx = static_cast<Tmx&>(*this);
             return mx(row_slice);
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline auto operator[](Slice col_slice){
             auto& mx = static_cast<Tmx&>(*this);
             return mx[col_slice];
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const auto operator()(Slice row_slice, Slice col_slice)const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx(row_slice, col_slice);
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const auto operator()(Slice row_slice)const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx(row_slice);
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const auto operator[](Slice col_slice)const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx[col_slice];
         }
         
-        /**
-         * @attention LEVEL 2
-         */
         inline auto rows_at(long long start, long long end){
             auto& mx = static_cast<Tmx&>(*this);
             return mx(Slice{start, end});
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline auto cols_at(long long start, long long end){
             auto& mx = static_cast<Tmx&>(*this);
             return mx[Slice{start, end}];
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline auto rows_at(long long start){
             auto& mx = static_cast<Tmx&>(*this);
             return mx(Slice{start, start+1});
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline auto cols_at(long long start){
             auto& mx = static_cast<Tmx&>(*this);
             return mx[Slice{start, start+1}];
         }
 
-        /**
-         * @attention LEVEL 2
-         */
         inline const auto rows_at(long long start, long long end)const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx(Slice{start, end});
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const auto cols_at(long long start, long long end)const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx[Slice{start, end}];
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const auto rows_at(long long start)const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx(Slice{start, start+1});
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const auto cols_at(long long start)const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx[Slice{start, start+1}];
         }
 
-        /**
-         * @attention LEVEL 2
-         */
         template<typename BOOLmx>
         Mask_view<T> operator[](const Matrix_base<BOOLmx, bool> &mask){
             return {*this, mask};
         }
-        /**
-         * @attention LEVEL 2
-         */
+        
         template<typename BOOLmx>
         const Mask_view<T> operator[](const Matrix_base<BOOLmx, bool> &mask)const{
             return {*this, mask};
@@ -225,43 +187,30 @@ namespace mach
             return {*this, mask};
         }
 
-        /**
-         * @attention LEVEL 2
-         */
         inline T* begin(){
             auto& mx = static_cast<Tmx&>(*this);
             return mx.begin();
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline T* end(){
             auto& mx = static_cast<Tmx&>(*this);
             return mx.end();
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const T * begin()const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx.begin();
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         inline const T* end()const{
             const auto& mx = static_cast<const Tmx&>(*this);
             return mx.end();
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         Matrix<T> copy()const{
             return {*this};
         }
-        /**
-         * @attention LEVEL 2
-         */
+
         template<typename R>
         inline Matrix<R> copy_as()const{
             return Matrix<R>{*this};
@@ -273,12 +222,12 @@ namespace mach
         template<typename R>
         requires(std::is_arithmetic_v<R>)
         Tmx& operator=(const R &val){
-            broadcast(*this, val, operation::equal);
+            broadcast(*this, val, operation::EQUAL);
             return static_cast<Tmx&>(*this);
         }
         template<typename Rmx, typename R>
         Tmx& operator=(const Matrix_base<Rmx, R>& mxb){
-            broadcast(*this, mxb, operation::equal);
+            broadcast(*this, mxb, operation::EQUAL);
             return static_cast<Tmx&>(*this);
         }
         //
@@ -286,58 +235,49 @@ namespace mach
         //
         template<typename Rmx, typename R>
         Tmx& operator+=(const Matrix_base<Rmx, R>& mxb){
-            broadcast(*this, mxb, operation::add);
+            broadcast(*this, mxb, operation::ADD);
             return static_cast<Tmx&>(*this);
         }
         template<typename Rmx, typename R>
         Tmx& operator-=(const Matrix_base<Rmx, R>& mxb){
-            broadcast(*this, mxb, operation::substract);
+            broadcast(*this, mxb, operation::SUBTRACT);
             return static_cast<Tmx&>(*this);
         }
         template<typename Rmx, typename R>
         Tmx& operator*=(const Matrix_base<Rmx, R>& mxb){
-            broadcast(*this, mxb, operation::multiply);
+            broadcast(*this, mxb, operation::SUBTRACT);
             return static_cast<Tmx&>(*this);
         }
         template<typename Rmx, typename R>
         Tmx& operator/=(const Matrix_base<Rmx, R>& mxb){
-            broadcast(*this, mxb, operation::divide);
+            broadcast(*this, mxb, operation::DIVIDE);
             return static_cast<Tmx&>(*this);
         }
 
         template<typename R>
         requires(std::is_arithmetic_v<R>)
         Tmx& operator+=(const R &val){
-            broadcast(*this, val, operation::add);
+            broadcast(*this, val, operation::ADD);
             return static_cast<Tmx&>(*this);
         }
         template<typename R>
         requires(std::is_arithmetic_v<R>)
         Tmx& operator-=(const R &val){
-            broadcast(*this, val, operation::substract);
+            broadcast(*this, val, operation::SUBTRACT);
             return static_cast<Tmx&>(*this);
         }
         template<typename R>
         requires(std::is_arithmetic_v<R>)
         Tmx& operator*=(const R &val){
-            broadcast(*this, val, operation::multiply);
+            broadcast(*this, val, operation::MULTIPLY);
             return static_cast<Tmx&>(*this);
         }
         template<typename R>
         requires(std::is_arithmetic_v<R>)
         Tmx& operator/=(const R &val){
-            broadcast(*this, val, operation::divide);
+            broadcast(*this, val, operation::DIVIDE);
             return static_cast<Tmx&>(*this);
         }
-        /**
-         * 
-         */
-        #ifdef USE_CUDA
-            Gmx G()const{
-                return *this;
-            }
-            Tmx& operator=(const Gmx& gmx);
-        #endif
 
 
         /** @brief returns transposed
@@ -348,10 +288,11 @@ namespace mach
          */
         Tmx& sort();
 
-        /** @brief reverses rows
+        /** @brief reverses rows 1,2,3 -> 3,2,1
          */
         Tmx& reverse_rows();
-        /** @brief reverses cols
+
+        /** @brief reverses cols 1,2,3 -> 3,2,1
          */
         Tmx& reverse_cols();
 
@@ -367,37 +308,21 @@ namespace mach
          */
         const mask_flag<Tmx, T> M()const;
 
-        /** @brief direct row mask returns mask_flag condition AND
+        /** @brief direct row mask returns mask_flag
          */
-        mask_flag<Tmx, T> RMA();
+        mask_flag<Tmx, T> RM(mach::mx::logical condition);
 
-        /** @brief direct col mask returns mask_flag condition AND
+        /** @brief direct col mask returns mask_flag
          */
-        mask_flag<Tmx, T> CMA();
+        mask_flag<Tmx, T> CM(mach::mx::logical condition);
 
-        /** @brief direct row mask returns const mask_flag condition AND
+        /** @brief direct row mask returns const mask_flag
          */
-        const mask_flag<Tmx, T> RMA()const;
+        const mask_flag<Tmx, T> RM(mach::mx::logical condition)const;
 
-        /** @brief direct col mask returns const mask_flag condition AND
+        /** @brief direct col mask returns const mask_flag
          */
-        const mask_flag<Tmx, T> CMA()const;
-
-        /** @brief direct row mask returns mask_flag condition OR
-         */
-        mask_flag<Tmx, T> RMO();
-
-        /** @brief direct col mask returns mask_flag condition OR
-         */
-        mask_flag<Tmx, T> CMO();
-
-        /** @brief direct row mask returns const mask_flag condition OR
-         */
-        const mask_flag<Tmx, T> RMO()const;
-
-        /** @brief direct col mask returns const mask_flag condition OR
-         */
-        const mask_flag<Tmx, T> CMO()const;
+        const mask_flag<Tmx, T> CM(mach::mx::logical condition)const;
 
         /** @brief returns new matrix from selected rows {0, 1, 2, n}
          */
@@ -408,8 +333,6 @@ namespace mach
          */
         template<typename R>
         Matrix<T> new_from_cols(std::initializer_list<R> indexes)const;
-
-        Matrix<T> sum_to_shape(long long target_rows, long long target_cols)const; //TODO: define
 
         /** @brief returns reference (mask_view) to selected rows {0, 1, 2, n}
          */
@@ -433,13 +356,13 @@ namespace mach
          */
         template<typename R = T>
         requires std::is_same_v<R, bool>
-        Matrix<bool> row_mask(bool = true)const;
+        Matrix<bool> row_mask(logical logic)const;
 
         /** @brief creates col mask with OR(false), AND(true) condition
          */
         template<typename R = T>
         requires std::is_same_v<R, bool>
-        Matrix<bool> col_mask(bool = true)const;
+        Matrix<bool> col_mask(logical logic)const;
         
         /** @brief returns a mask where nan = true
          * NOTE! if not working check compile flags -ffast -math might use auto false
@@ -450,11 +373,6 @@ namespace mach
         /** @brief sets all nan values to T value
          */
         Tmx& set_nan(const T);
-
-        /** @brief return index of element for first found, note returns absolute index, not (row, col)
-         */
-        template<typename R>
-        long long find(const R)const;
 
         /** @brief return sum of whole mx
          */
@@ -505,22 +423,22 @@ namespace mach
         /** @brief returns variance of mx
          */
         template<typename R = std::common_type_t<T, float>>
-        inline R var(R = 0)const;
+        inline R var(R = 1)const;
 
         template <typename R = std::common_type_t<T, float>>
-        inline Matrix<R> row_var(R = 0)const;
+        inline Matrix<R> row_var(R = 1)const;
 
         template <typename R = std::common_type_t<T, float>>
-        inline Matrix<R> col_var(R = 0)const;
+        inline Matrix<R> col_var(R = 1)const;
 
         template<typename R = std::common_type_t<T, float>>
-        inline R std(R = 0)const;
+        inline R std(R = 1)const;
 
         template <typename R = std::common_type_t<T, float>>
-        inline Matrix<R> row_std(R = 0)const;
+        inline Matrix<R> row_std(R = 1)const;
 
         template <typename R = std::common_type_t<T, float>>
-        inline Matrix<R> col_std(R = 0)const;
+        inline Matrix<R> col_std(R = 1)const;
 
         //MIN AND MAX
         inline const T& min()const;
@@ -537,13 +455,17 @@ namespace mach
         inline Mask_view<T> col_min();
         inline Mask_view<T> col_max();
 
-        //TODO: define these
-        inline std::pair<long long, long long> argmax_index()const;
-        inline std::pair<long long, long long> argmin_index()const;
-        inline std::pair<long long, long long> row_max_index()const;
-        inline std::pair<long long, long long> row_min_index()const;
-        inline std::pair<long long, long long> col_max_index()const;
-        inline std::pair<long long, long long> col_min_index()const;
+        /** @brief return index of element for first found, (r , c)
+         * @attention if no element is found, returns rows, cols so check for that with if pair.first == rows etc...
+         */
+        template<typename R>
+        inline std::pair<long long, long long> find_index(const R)const; //TEST: 
+
+        /**
+         * @brief returns the max value's index position
+         */
+        inline std::pair<long long, long long> argmax_index()const; //TEST: 
+        inline std::pair<long long, long long> argmin_index()const;  //TEST: 
 
         /** @brief return ref to element closest to given val
          */
@@ -574,12 +496,6 @@ namespace mach
         template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
         inline U corr(const Matrix_base<Rmx, R>&, float = 1)const;
 
-        template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>> 
-        inline Matrix<U> auto_row_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
-
-        template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-        inline Matrix<U> auto_col_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
-
         template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
         inline Matrix<U> row_corr(const Matrix_base<Rmx, R>&, float = 1)const;
 
@@ -597,16 +513,6 @@ namespace mach
 
         template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
         inline Matrix<U> col_cov(const Matrix_base<Rmx, R>&, float = 1)const;
-
-        //LINEAR
-        template<typename R = T>
-        requires (std::is_same_v<Tmx, Matrix<T>> && (std::is_same_v<R, float> || std::is_same_v<R, double>))
-        Matrix<T> matmul(const Matrix<T>&)const;
-
-        
-
-        template<typename Rmx, typename R>
-        Matrix<float> matmul(const Matrix_base<Rmx, R>&)const;
         
         template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
         U dot(const Matrix_base<Rmx, R>&)const;
@@ -659,7 +565,7 @@ namespace mach
 
         //SPECIAL
         Tmx& abs();
-        Tmx& negative(); //TODO: define this
+        Tmx& negative();
         Tmx& log();
         Tmx& exp();
 
@@ -757,7 +663,6 @@ namespace mach
         /**
          *  @brief Apply function per row that returns scalar, that is saved to that is saved to and returns a Matrix of (rows, 1)
          * if Return type is important call with ...operation<type>(f, ...);
-         *  @attention LEVEL 3
          */
         template<typename R = std::common_type_t<float, T>, typename Function, typename ...Args>
         inline Matrix<R> row_scalar_operation(Function function, Args ...arguments)const;
@@ -765,21 +670,18 @@ namespace mach
         /**
          *  @brief Apply function per col that returns scalar, that is saved to and returns a Matrix of (1, cols)
          *  if Return type is important call with ...operation<type>(f, ...);
-         *  @attention LEVEL 3
          */
         template<typename R = std::common_type_t<float, T>, typename Function, typename ...Args>
         inline Matrix<R> col_scalar_operation(Function function, Args ...arguments)const;
 
         /**
          *  @brief Apply function per row that in place edits the values
-         *  @attention LEVEL 3
          */
         template<typename Function, typename ...Args>
         inline Tmx& row_direct_operation(Function function, Args ...arguments);
         
         /**
          *  @brief Apply operation per col that in place edits the values
-         *  @attention LEVEL 3
          */
         template<typename Function, typename ...Args>
         inline Tmx& col_direct_operation(Function function, Args ...arguments);
@@ -787,28 +689,24 @@ namespace mach
 
         /**
          * Apply function per row that returns ref to scalar, that is saved to and returns const Mask_view of (rows, 1)
-         *  @attention LEVEL 3
          */
         template<typename Function, typename ...Args>
         inline const Mask_view<T> row_ref_operation(Function function, Args ...arguments)const;
 
         /**
          *  Apply function per col that returns ref to scalar, that is saved to and returns const Mask_view of (1, cols)
-         *  @attention LEVEL 3
          */
         template<typename Function, typename ...Args>
         inline const Mask_view<T> col_ref_operation(Function function, Args ...arguments)const;
 
         /**
          * Apply function per row that returns ref to scalar, that is saved to and returns Mask_view of (rows, 1)
-         * @attention LEVEL 3
          */
         template<typename Function, typename ...Args>
         inline Mask_view<T> row_ref_operation(Function function, Args ...arguments);
 
         /**
          *  Apply function per col that returns ref to scalar, that is saved to and returns Mask_view of (1, cols)
-         *  @attention LEVEL 3
          */
         template<typename Function, typename ...Args>
         inline Mask_view<T> col_ref_operation(Function function, Args ...arguments);
@@ -816,20 +714,11 @@ namespace mach
 
         /**
          * Apply a calculation on rolling rows
-         *  @attention LEVEL 3
          * if true uses openmp to parellize iterating
+         * @attention trail 1 == current + 1, 0 = current
          */
         template<typename Function, typename ...Args>
         inline Tmx& apply_rolling(long long trail, bool use_openmp, Function function, Args ...arguments);
-
-        /**
-         * Apply a calculation on rolling rows
-         *  @attention LEVEL 3
-         * if true uses openmp to parellize iterating
-         * returns (mx,r, first_iter? (bool)) to every function
-         */
-        template<typename Function, typename ...Args>
-        inline Tmx& apply_rolling_echo(long long trail, bool use_openmp, Function function, Args ...arguments);
 
         //premade
         Tmx& rolling_sum(long long sum = 1);
@@ -839,6 +728,7 @@ namespace mach
         Tmx& rolling_median(long long trail = 1);
         Tmx& rolling_min(long long trail = 1);
         Tmx& rolling_max(long long trail = 1);
+        Tmx& rolling_norm(long long trail = 1, double degree = 1);
         
     };
 }//namespace

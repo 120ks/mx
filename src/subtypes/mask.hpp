@@ -4,7 +4,7 @@
 //
 //CREATING BOOLEANS
 //
-namespace mach
+namespace mach::mx
 {
     template<typename Tmx, typename T, typename R>
     requires (std::is_arithmetic_v<R>)
@@ -22,14 +22,14 @@ namespace mach
                 const auto &current_element = (mxb1(row, col));
                 switch(condition)
                 {   
-                case(condition::is_true):   mask(row, col) = true; break;
-                case(condition::is_false):  mask(row, col) = false; break;
-                case(condition::over):      mask(row, col) = (current_element >  N_threshold); break;
-                case(condition::over_or):   mask(row, col) = (current_element >= N_threshold); break;
-                case(condition::under):     mask(row, col) = (current_element <  N_threshold); break;
-                case(condition::under_or):  mask(row, col) = (current_element <= N_threshold); break;
-                case(condition::is) :       mask(row, col) = (current_element == N_threshold); break;
-                case(condition::is_not):    mask(row, col) = (current_element != N_threshold); break;
+                case(condition::IS_TRUE):   mask(row, col) = true; break;
+                case(condition::IS_FALSE):  mask(row, col) = false; break;
+                case(condition::OVER):      mask(row, col) = (current_element >  N_threshold); break;
+                case(condition::OVER_OR):   mask(row, col) = (current_element >= N_threshold); break;
+                case(condition::UNDER):     mask(row, col) = (current_element <  N_threshold); break;
+                case(condition::UNDER_OR):  mask(row, col) = (current_element <= N_threshold); break;
+                case(condition::IS) :       mask(row, col) = (current_element == N_threshold); break;
+                case(condition::IS_NOT):    mask(row, col) = (current_element != N_threshold); break;
                 }
             }
         }
@@ -50,20 +50,19 @@ namespace mach
         #pragma omp parallel for collapse(2) schedule(static)
         for(long long r = 0 ; r<r1 ; r++){
             for(long long c = 0 ; c<c1 ; c++){
-
                 const auto& mxb1_current = mxb1(r, c);
                 const auto& mxb2_current = mxb2(r, c);
 
                 switch(condition)
                 {   
-                case(condition::is_true):   mask(r, c) = true; break;
-                case(condition::is_false):  mask(r, c) = false; break;
-                case(condition::over):      mask(r, c) = (mxb1_current > mxb2_current); break;
-                case(condition::over_or):   mask(r, c) = (mxb1_current >= mxb2_current); break;
-                case(condition::under):     mask(r, c) = (mxb1_current < mxb2_current); break;
-                case(condition::under_or):  mask(r, c) = (mxb1_current <= mxb2_current); break;
-                case(condition::is) :       mask(r, c) = (mxb1_current == mxb2_current); break;
-                case(condition::is_not):    mask(r, c) = (mxb1_current != mxb2_current); break;
+                case(condition::IS_TRUE):   mask(r, c) = true; break;
+                case(condition::IS_FALSE):  mask(r, c) = false; break;
+                case(condition::OVER):      mask(r, c) = (mxb1_current > mxb2_current); break;
+                case(condition::OVER_OR):   mask(r, c) = (mxb1_current >= mxb2_current); break;
+                case(condition::UNDER):     mask(r, c) = (mxb1_current < mxb2_current); break;
+                case(condition::UNDER_OR):  mask(r, c) = (mxb1_current <= mxb2_current); break;
+                case(condition::IS) :       mask(r, c) = (mxb1_current == mxb2_current); break;
+                case(condition::IS_NOT):    mask(r, c) = (mxb1_current != mxb2_current); break;
                 }
             }
         }

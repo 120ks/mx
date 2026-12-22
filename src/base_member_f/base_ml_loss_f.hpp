@@ -1,7 +1,7 @@
 #pragma once
 #include "non_member_functions.hpp"
 
-namespace mach
+namespace mach::mx
 {
     template<typename Tmx, typename T>
     template<typename Rmx, typename R, typename U>>

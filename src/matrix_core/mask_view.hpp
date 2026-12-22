@@ -4,7 +4,7 @@
 #include "matrix_view.hpp"
 
 
-namespace mach
+namespace mach::mx
 {  
     template<typename T>
     class Mask_view : public Matrix_base<Mask_view<T>, T>
@@ -13,10 +13,9 @@ namespace mach
             template<typename, typename>
             friend class Matrix_base;
 
-
             array<T*> ptr_arr{};
-            long long rows{};
-            long long cols{};
+            long long rows{0};
+            long long cols{0};
             long long matrix_id{};
             long long generation{};
             
@@ -76,7 +75,7 @@ namespace mach
             : Mask_view(const_cast<Matrix_base<Tmx, T>&>(mxb1), mask)
             {}
 
-            Mask_view(const mach::array<T*> &arr, long long id)
+            Mask_view(const mach::mx::array<T*> &arr, long long id)
             : ptr_arr{arr}
             , rows{1}
             , cols{}
@@ -85,7 +84,7 @@ namespace mach
             {
                 this->cols = ptr_arr.size();
             }
-            Mask_view(mach::array<T*>&& arr, long long id)
+            Mask_view(mach::mx::array<T*>&& arr, long long id)
             : ptr_arr{std::move(arr)}
             , rows{1}
             , cols{}
@@ -171,17 +170,17 @@ namespace mach
             //ASSIGNS
             //
             Mask_view<T>& operator=(const Mask_view<T> &mxv){
-                broadcast(*this, mxv, operation::equal);
+                broadcast(*this, mxv, operation::EQUAL);
                 return *this;
             }
 
             Mask_view<T>& operator=(Mask_view<T> &&mxv)noexcept{
-                broadcast(*this, mxv, operation::equal);
+                broadcast(*this, mxv, operation::EQUAL);
                 return *this;
             }
             using Matrix_base<Mask_view<T>, T>::operator=;
 
-            operator bool()const{
+            inline explicit operator bool()const{
                 auto current_gen {lifetime_table::get_gen(matrix_id)};
                 return (current_gen == generation) && (current_gen>0);
             }

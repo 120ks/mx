@@ -8,7 +8,7 @@
 #include "benchmark.hpp"
 
 #ifdef USE_CUDA
-#include "mach_gpu.hpp"
+#include "gmx_def.hpp"
 #endif
 
 

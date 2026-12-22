@@ -10,7 +10,7 @@ FOR MATH operations, the best performance comes in this order: with example matm
 
     1. using Gmx (eg. auto g_matrix = matrix.G()) and running matmul with that ~13ms 
     
-    2. you have nvda gpu and nvcc toolkit etc, matmul ~60ms (if you have amd look into converting to hip (the src_gpu directory))
+    2. you have nvdia gpu and nvcc toolkit etc, matmul ~60ms (if you have amd look into converting to hip (the src_gpu directory))
         ->if using plain matrices
 
     2. you have cpu that allows for avx2 operaitions, matmul ~250ms
@@ -476,10 +476,10 @@ template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
 inline U corr(const Matrix_base<Rmx, R>&, float = 1)const;
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>> 
-inline Matrix<U> auto_row_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
+inline Matrix<U> auto_row_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY 
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
-inline Matrix<U> auto_col_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY //TODO: define this func
+inline Matrix<U> auto_col_corr(const Matrix_base<Rmx, R>&, float = 1)const; //NIMPLY 
 
 template<typename Rmx, typename R, typename U = std::common_type_t<T, R, float>>
 inline Matrix<U> row_corr(const Matrix_base<Rmx, R>&, float = 1)const;
@@ -554,7 +554,7 @@ Tmx& exhaust_Q(float = 0.1, float = 0.9, float = 1);
 
 //SPECIAL
 Tmx& abs();
-Tmx& negative(); //TODO: define this
+Tmx& negative(); 
 Tmx& log();
 Tmx& exp();
 

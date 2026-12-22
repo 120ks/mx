@@ -4,13 +4,14 @@
 #include <string>
 #include <format>
 #include "matrix_subtypes.hpp"
+#include "lifetime_table.hpp"
 
-namespace mach::throw_if
+namespace mach::mx::throw_if
 {   
     template<typename MX1>
     inline void no_data(const MX1 &mx1, const std::string& str = "<unknown>")
-    {
-        if(!mx1){
+    {   
+        if(!lifetime_table::check_id(mx1.get_id())){
             throw std::runtime_error("invalid data of mx1 (returned false on bool): "+str);
         }
     }

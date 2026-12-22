@@ -3,7 +3,7 @@
 //
 //FLAG SKELETONS
 //
-namespace mach
+namespace mach::mx
 {
     //
 //FLAG SKELETONS
@@ -20,14 +20,14 @@ namespace mach
         Matrix_base<Tmx, T>* ptr{};
         bool row_mask{false};
         bool col_mask{false};
-        bool logical_and{false};
+        logical condition{AND};
 
 
-        mask_flag(const Matrix_base<Tmx, T> &mxb1, bool row_m = false, bool col_m = false, bool use_and_logic = false) 
+        mask_flag(const Matrix_base<Tmx, T> &mxb1, bool row_m = false, bool col_m = false, logical logic = AND) 
         : ptr{& const_cast<Matrix_base<Tmx, T> &> (mxb1)}
         , row_mask{row_m}
         , col_mask{col_m}
-        , logical_and{use_and_logic}
+        , condition{logic}
         {}
 
 
@@ -36,7 +36,7 @@ namespace mach
         : ptr{other.ptr} 
         , row_mask{other.row_mask}
         , col_mask{other.col_mask}
-        , logical_and{other.logical_and}
+        , condition{other.condition}
         {other.ptr = nullptr;}
 
         mask_flag<Tmx, T>& operator=(mask_flag<Tmx, T>&&) = delete;
@@ -53,39 +53,33 @@ namespace mach
         return {*this};
     }
     template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMA(){
-        return {*this, true, false, true}; //rowmask, colmask, LOGICAL AND bools
+    mask_flag<Tmx, T> Matrix_base<Tmx, T>::RM(logical condition){
+        if(condition == mach::mx::logical::AND){
+            return {*this, true, false, AND};
+        }
+        return {*this, true, false, OR};
     }
     template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMA(){
-        return {*this, false, true, true};
-    }
-
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMA()const{
-        return {*this, true, false, true};
-    }
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMA()const{
-        return {*this, false, true, true};
+    mask_flag<Tmx, T> Matrix_base<Tmx, T>::CM(logical condition){
+        if(condition == mach::mx::logical::AND){
+            return {*this, false, true, AND};
+        }
+        return {*this, false, true, OR};
     }
 
     template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMO(){
-        return {*this, true, false, false};
+    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::RM(mach::mx::logical condition)const{
+        if(condition == mach::mx::logical::AND){
+            return {*this, true, false, AND};
+        }
+        return {*this, true, false, OR};
     }
     template<typename Tmx, typename T>
-    mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMO(){
-        return {*this, false, true, false};
-    }
-
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::RMO()const{
-        return {*this, true, false, false};
-    }
-    template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::CMO()const{
-        return {*this, false, true, false};
+    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::CM(logical condition)const{
+        if(condition == mach::mx::logical::AND){
+            return {*this, false, true, AND};
+        }
+        return {*this, false, true, OR};
     }
 
     template<typename T>
@@ -121,7 +115,10 @@ namespace mach
         
         Matrix_view<T>& operator=(Matrix_view<T>);
         Matrix_view<T>& operator=(Matrix<T> &matrix);
-    };  
+    };
+
+    //TODO: add one for mask_View
+    
 } // namespace mach
 
 //Gmx assign flag defined in gmx.hpp for circular dependency reasons
