@@ -4,7 +4,7 @@
 #include "matmul.hpp" //matmul (impelemtations) included trough this header
 #include <iostream>
 
-namespace mach::mx
+namespace mach
 {  
     template<typename Tmx, typename T>
     template<typename Rmx, typename R, typename U>

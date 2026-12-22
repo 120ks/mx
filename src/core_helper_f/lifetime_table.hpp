@@ -2,7 +2,7 @@
 #include <iostream>
 #include <map>
 #include <mutex>
-namespace mach::mx
+namespace mach
 {   
     class lifetime_table
     {   

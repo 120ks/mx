@@ -3,7 +3,7 @@
 #include "matrix.hpp"
 #include "gmx.hpp"
 
-namespace mach::mx{
+namespace mach{
     template<typename T>
     Gmx::Gmx(const Matrix<T>& mx)
     : Gmx(Matrix<float>(mx))

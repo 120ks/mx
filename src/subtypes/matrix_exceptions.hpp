@@ -6,7 +6,7 @@
 #include "matrix_subtypes.hpp"
 #include "lifetime_table.hpp"
 
-namespace mach::mx::throw_if
+namespace mach::throw_if
 {   
     template<typename MX1>
     inline void no_data(const MX1 &mx1, const std::string& str = "<unknown>")

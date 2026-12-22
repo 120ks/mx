@@ -6,7 +6,7 @@
 #include <mutex>
 #include <thread>
 
-namespace mach::mx{
+namespace mach{
 
     static std::once_flag memory_pool_flag;
     void check_cuda(cudaError_t err, const char* msg);

@@ -4,7 +4,7 @@
 #include "matrix_view.hpp"
 
 
-namespace mach::mx
+namespace mach
 {  
     template<typename T>
     class Mask_view : public Matrix_base<Mask_view<T>, T>
@@ -75,7 +75,7 @@ namespace mach::mx
             : Mask_view(const_cast<Matrix_base<Tmx, T>&>(mxb1), mask)
             {}
 
-            Mask_view(const mach::mx::array<T*> &arr, long long id)
+            Mask_view(const mach::array<T*> &arr, long long id)
             : ptr_arr{arr}
             , rows{1}
             , cols{}
@@ -84,7 +84,7 @@ namespace mach::mx
             {
                 this->cols = ptr_arr.size();
             }
-            Mask_view(mach::mx::array<T*>&& arr, long long id)
+            Mask_view(mach::array<T*>&& arr, long long id)
             : ptr_arr{std::move(arr)}
             , rows{1}
             , cols{}
@@ -208,16 +208,4 @@ namespace mach::mx
             }
     };
     
-}
-
-namespace mach
-{
-    template <typename T>
-    struct is_mask_view : std::false_type {};
-
-    template <typename U>
-    struct is_mask_view<Mask_view<U>> : std::true_type {};
-
-    template <typename T>
-    inline constexpr bool is_mask_view_v = is_mask_view<T>::value;
 }

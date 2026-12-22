@@ -7,7 +7,7 @@
 #include "gmx_def.hpp"
 
 
-namespace mach::mx
+namespace mach
 {
     #define TILE_W 16
     void memory_pool();

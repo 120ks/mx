@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach::mx
+namespace mach
 {
     template<typename Tmx, typename T>
     template<typename R, typename U>
@@ -18,7 +18,7 @@ namespace mach::mx
             std::uniform_int_distribution distrib(min_v, max_v);
             for(long long row{} ; row<rows ; row++){
                 for(long long col{} ; col<cols ; col++){   
-                    mx(row, col) = distrib(mach::mx::generator);
+                    mx(row, col) = distrib(mach::generator);
                 }
             }
         }
@@ -26,7 +26,7 @@ namespace mach::mx
             std::uniform_real_distribution<T> distrib(min_v, max_v);
             for(long long row{} ; row<rows ; row++){
                 for(long long col{} ; col<cols ; col++){   
-                    mx(row, col) = distrib(mach::mx::generator);
+                    mx(row, col) = distrib(mach::generator);
                 }
             }
         }
@@ -47,7 +47,7 @@ namespace mach::mx
         std::normal_distribution<T> distrib(mean_v, std_v);
         for(long long row{} ; row<rows ; row++){
             for(long long col{} ; col<cols ; col++){   
-                mx(row, col) = distrib(mach::mx::generator);
+                mx(row, col) = distrib(mach::generator);
             }
         }
         return static_cast<Tmx&>(*this);

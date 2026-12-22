@@ -7,7 +7,7 @@
 
 
 // Overload for float
-namespace mach::mx{
+namespace mach{
     #ifdef __AVX__
     __attribute__((target("avx2,fma")))
     inline void matmul_avx(const float* __restrict mx1, const float* __restrict mx2, float* __restrict mx3, int rows, int cols, int ks){

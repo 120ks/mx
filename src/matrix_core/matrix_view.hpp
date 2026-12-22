@@ -3,7 +3,7 @@
 #include "matrix.hpp"
 #include "flag_skeletons.hpp"
 
-namespace mach::mx
+namespace mach
 {
 
 template<typename T>

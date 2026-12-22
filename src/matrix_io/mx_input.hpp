@@ -10,7 +10,7 @@
 #include <string_view>
 #include <system_error>
 
-namespace mach::mx{
+namespace mach{
 
 
     std::string read_file(const std::filesystem::path &path){

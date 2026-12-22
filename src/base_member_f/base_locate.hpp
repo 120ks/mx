@@ -8,7 +8,7 @@
  * LEVEL 6 functions
  */
 
-namespace mach::mx
+namespace mach
 {   
     template<typename Tmx, typename T>
     template<typename R>

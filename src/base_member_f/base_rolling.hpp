@@ -2,7 +2,7 @@
 #include "non_member_functions.hpp"
 
 //OPTIMIZE: add custom rolling functions to var, std, (median)
-namespace mach::mx
+namespace mach
 {       
 template<typename Tmx, typename T>
 Tmx& Matrix_base<Tmx, T>::rolling_mean(long long trail){

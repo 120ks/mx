@@ -7,7 +7,7 @@
 #include "matrix_exceptions.hpp"
 #include "gmx_def.hpp"
 
-namespace mach::mx
+namespace mach
 {  
     inline void check_cublas(cublasStatus_t status, const char* msg) {
     if (status != CUBLAS_STATUS_SUCCESS) {

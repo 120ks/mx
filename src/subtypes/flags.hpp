@@ -5,16 +5,16 @@
 //
 //MASK FLAG COMPARISON OPERATORS
 //
-namespace mach::mx
+namespace mach
 {
 
 
     template<typename Tmx, typename T, typename Rmx, typename R>
-    mach::mx::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const condition condition, const Matrix_base<Rmx, R> &other){
+    mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const condition condition, const Matrix_base<Rmx, R> &other){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
 
-        mach::mx::array<T*> p_arr{};
+        mach::array<T*> p_arr{};
         p_arr.reserve(rows*cols);
 
         auto over = [&]() -> void {
@@ -88,7 +88,7 @@ namespace mach::mx
     mach::array<T*> make_ptr_arr(Matrix_base<Tmx, T> &mxb1, const condition condition, const R &value){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
-        mach::array<T*> p_arr{};
+        array<T*> p_arr{};
         p_arr.reserve(rows*cols);
 
         auto over = [&]() -> void {
@@ -173,7 +173,7 @@ namespace mach::mx
     mach::array<T*> make_ptr_arr(const Matrix_base<Tmx, T> &mxb1){
         auto rows = mxb1.get_rows();
         auto cols = mxb1.get_cols();
-        mach::array<T*> p_arr{};
+        array<T*> p_arr{};
         p_arr.reserve(rows*cols);
         for(long long row{} ; row < rows ; row++){
             for(long long col{} ; col < cols ; col++){
@@ -338,7 +338,7 @@ namespace mach::mx
 //
 //ASSIGN FLAG
 //
-namespace mach::mx
+namespace mach
 {
     template<typename T>
     template<typename Rmx, typename R>
@@ -369,7 +369,7 @@ namespace mach::mx
 //
 //assign view
 //
-namespace mach::mx
+namespace mach
 {
     template<typename T>
     Matrix_view<T>& view_assign_flag<T>::operator=(Matrix_view<T> mxv1)

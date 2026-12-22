@@ -8,7 +8,7 @@
 #include "micros.hpp"
 #include "helper.hpp"
 
-namespace mach::mx
+namespace mach
 {   
 
     /**
@@ -60,7 +60,7 @@ namespace mach::mx
     }
 }
 
-namespace mach::mx
+namespace mach
 {   
     template<typename T, typename R>
     inline void direct_broadcast(T* __restrict begin1, T* __restrict end1, const R* __restrict begin2, const operation op){ 
@@ -100,7 +100,7 @@ namespace mach::mx
 //
 //BROADCAST OPERATIONS
 //
-namespace mach::mx
+namespace mach
 {    
     template<typename Tmx, typename T, typename Rmx, typename R>
     void tile_broadcast(Matrix_base<Tmx, T> &mxb1, const Matrix_base<Rmx, R> &mxb2, const operation op)

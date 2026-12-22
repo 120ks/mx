@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach::mx
+namespace mach
 {   
     //clipping and handling edge values
 

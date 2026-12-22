@@ -18,7 +18,7 @@
 
 
 
-namespace mach::mx
+namespace mach
 {   
 
     template <typename T>
@@ -38,7 +38,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
     friend class Matrix_base;
 
     private:
-        mach::mx::array<T> matrix{};
+        mach::array<T> matrix{};
         long long rows{};
         long long cols{};
         const long long matrix_id{lifetime_table::get_new_id()};
@@ -343,7 +343,7 @@ class Matrix : public Matrix_base<Matrix<T>, T>
         }
     };
 }
-namespace mach::mx
+namespace mach
 {
     template <typename T>
     struct is_matrix : std::false_type {};

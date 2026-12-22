@@ -9,7 +9,7 @@
 #include "matrix_exceptions.hpp"
 
 
-namespace mach::mx
+namespace mach
 {   
     template<typename>
     class Matrix;
@@ -310,19 +310,19 @@ namespace mach::mx
 
         /** @brief direct row mask returns mask_flag
          */
-        mask_flag<Tmx, T> RM(mach::mx::logical condition);
+        mask_flag<Tmx, T> RM(mach::logical condition);
 
         /** @brief direct col mask returns mask_flag
          */
-        mask_flag<Tmx, T> CM(mach::mx::logical condition);
+        mask_flag<Tmx, T> CM(mach::logical condition);
 
         /** @brief direct row mask returns const mask_flag
          */
-        const mask_flag<Tmx, T> RM(mach::mx::logical condition)const;
+        const mask_flag<Tmx, T> RM(mach::logical condition)const;
 
         /** @brief direct col mask returns const mask_flag
          */
-        const mask_flag<Tmx, T> CM(mach::mx::logical condition)const;
+        const mask_flag<Tmx, T> CM(mach::logical condition)const;
 
         /** @brief returns new matrix from selected rows {0, 1, 2, n}
          */

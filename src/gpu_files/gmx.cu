@@ -3,13 +3,13 @@
 #include "gmx_def.hpp"
 #include <cuda_runtime.h>
 
-namespace mach::mx
+namespace mach
 {   
     //FUNCTIONS
     void cuda_transpose(Gmx& mx);
     void cuda_relu(Gmx& mx1, float multiplier = 0);
-    void cuda_broadcast(Gmx& mx1, float val, const mach::mx::operation op);
-    void cuda_broadcast(Gmx& mx1, const Gmx& mx2, const mach::mx::operation op);
+    void cuda_broadcast(Gmx& mx1, float val, const mach::operation op);
+    void cuda_broadcast(Gmx& mx1, const Gmx& mx2, const mach::operation op);
     void memory_pool();
     void sqrt(Gmx&);
     void cuda_row_norm(Gmx& gmx, int degree);

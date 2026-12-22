@@ -9,7 +9,7 @@
 #include <format>
 
 
-namespace mach::mx
+namespace mach
 {   
     template<typename T> class Matrix;
     template<typename Tmx, typename T, typename Rmx, typename R>

@@ -8,7 +8,7 @@
 //
 //enums and statics
 //
-namespace mach::mx
+namespace mach
 {
     enum operation
     {
@@ -48,14 +48,14 @@ namespace mach::mx
     const static double E{2.7182818285};
 }
 
-namespace mach::mx
+namespace mach
 {
     
 
     //for blaze mx linking
     static constexpr bool LINK = true;
 }
-namespace mach::mx{
+namespace mach{
     
     class Slice
     {   
@@ -88,7 +88,7 @@ namespace mach::mx{
 //using for ease
 //
 
-namespace mach::mx
+namespace mach
 {
     template<typename T>
     class array

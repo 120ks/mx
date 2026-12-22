@@ -2,7 +2,7 @@
 
 #include "non_member_functions.hpp"
 
-namespace mach::mx
+namespace mach
 {   
     //focused on a degree more compilated statistics, covariance, correlation
 

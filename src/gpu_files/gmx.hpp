@@ -4,7 +4,7 @@
 #include <type_traits>
 #include <mutex>
 
-namespace mach::mx
+namespace mach
 {   
     template<typename>
     class Matrix;

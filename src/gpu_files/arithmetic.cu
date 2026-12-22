@@ -8,7 +8,7 @@
 #include "gmx_def.hpp"
 
 
-namespace mach::mx
+namespace mach
 {   
     void memory_pool();
 
@@ -68,7 +68,7 @@ namespace mach::mx
     }
 
 
-    void cuda_broadcast(Gmx& mx1, const Gmx& mx2, const mach::mx::operation op){
+    void cuda_broadcast(Gmx& mx1, const Gmx& mx2, const mach::operation op){
 
         auto rows1 = mx1.get_rows();
         auto cols1 = mx1.get_cols();
@@ -84,7 +84,7 @@ namespace mach::mx
         broadcast_kernel<<<blocks, threads, 0, cudaStreamPerThread>>>(mx1.data(), mx2.data(), rows1, rows2, cols1, cols2, op);
     }
 
-    void cuda_broadcast(Gmx& mx1, float val, const mach::mx::operation op){
+    void cuda_broadcast(Gmx& mx1, float val, const mach::operation op){
 
         auto rows1 = mx1.get_rows();
         auto cols1 = mx1.get_cols();

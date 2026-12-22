@@ -2,7 +2,7 @@
 #include "matrix_exceptions.hpp"
 #include "gmx_def.hpp"
 
-namespace mach::mx{ 
+namespace mach{ 
     void memory_pool();
     void check_cuda(cudaError_t err, const char* msg);
     /**

@@ -38,7 +38,7 @@ __global__ void row_norm_kernel(float* mx, int rows, int cols, int degree, int s
 }
 
 
-namespace mach::mx{
+namespace mach{
 
     void cuda_row_norm(Gmx &gmx, int degree){
         auto rows = gmx.get_rows();

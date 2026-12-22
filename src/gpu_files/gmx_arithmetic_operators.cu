@@ -1,10 +1,10 @@
 #ifdef USE_CUDA
 #include "gmx_def.hpp"
 #include "matrix_subtypes.hpp"
-namespace mach::mx
+namespace mach
 {   
-    void cuda_broadcast(Gmx& mx1, const Gmx& mx2, const mach::mx::operation op);
-    void cuda_broadcast(Gmx& mx1, float val, const mach::mx::operation op);
+    void cuda_broadcast(Gmx& mx1, const Gmx& mx2, const mach::operation op);
+    void cuda_broadcast(Gmx& mx1, float val, const mach::operation op);
 
     Gmx& Gmx::operator+=(const Gmx &gmx2){
         cuda_broadcast(*this, gmx2, operation::ADD);

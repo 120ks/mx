@@ -3,7 +3,7 @@
 //
 //FLAG SKELETONS
 //
-namespace mach::mx
+namespace mach
 {
     //
 //FLAG SKELETONS
@@ -54,29 +54,29 @@ namespace mach::mx
     }
     template<typename Tmx, typename T>
     mask_flag<Tmx, T> Matrix_base<Tmx, T>::RM(logical condition){
-        if(condition == mach::mx::logical::AND){
+        if(condition == mach::logical::AND){
             return {*this, true, false, AND};
         }
         return {*this, true, false, OR};
     }
     template<typename Tmx, typename T>
     mask_flag<Tmx, T> Matrix_base<Tmx, T>::CM(logical condition){
-        if(condition == mach::mx::logical::AND){
+        if(condition == mach::logical::AND){
             return {*this, false, true, AND};
         }
         return {*this, false, true, OR};
     }
 
     template<typename Tmx, typename T>
-    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::RM(mach::mx::logical condition)const{
-        if(condition == mach::mx::logical::AND){
+    const mask_flag<Tmx, T> Matrix_base<Tmx, T>::RM(mach::logical condition)const{
+        if(condition == mach::logical::AND){
             return {*this, true, false, AND};
         }
         return {*this, true, false, OR};
     }
     template<typename Tmx, typename T>
     const mask_flag<Tmx, T> Matrix_base<Tmx, T>::CM(logical condition)const{
-        if(condition == mach::mx::logical::AND){
+        if(condition == mach::logical::AND){
             return {*this, false, true, AND};
         }
         return {*this, false, true, OR};

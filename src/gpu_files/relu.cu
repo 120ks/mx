@@ -8,7 +8,7 @@
 
 
 
-namespace mach::mx{
+namespace mach{
     __global__ void relu_kernel(float* __restrict__ mx, long long N, float multiplier = 0){
 
         long long idx = blockIdx.x * blockDim.x + threadIdx.x;
